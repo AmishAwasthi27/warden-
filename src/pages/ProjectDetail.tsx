@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { WardenLayout } from "@/components/WardenLayout";
 import { ScoreGauge, CategoryRow } from "@/components/ScoreGauge";
 import { api } from "@/convex/_generated/api";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery, useMutation, useAction } from "convex/react";
 import { useParams, useNavigate } from "react-router";
 import {
   AlertTriangle,
@@ -30,11 +30,12 @@ export default function ProjectDetail() {
     api.projects.getById,
     projectId ? { projectId: projectId as any } : "skip"
   );
-  const triggerScan = useMutation(api.scans.triggerScan);
+  const runScan = useAction(api.scanRunner.runScan);
   const verifyFinding = useMutation(api.scans.verifyFinding);
   const issueCertificate = useMutation(api.certificates.issue);
   const [activeTab, setActiveTab] = useState("findings");
   const [scanning, setScanning] = useState(false);
+  const [scanResult, setScanResult] = useState<string | null>(null);
 
   const formatDate = (ts: number) =>
     new Date(ts).toLocaleDateString("en-US", {
@@ -87,11 +88,18 @@ export default function ProjectDetail() {
   const handleScan = async () => {
     if (!projectId || scanning) return;
     setScanning(true);
+    setScanResult(null);
     try {
-      await triggerScan({ projectId: projectId as any });
-      alert(
-        "Scan triggered! In production, this would run actual security checks against your repo/live URL."
-      );
+      const result = await runScan({
+        projectId: projectId as any,
+        liveUrl: undefined,
+      });
+      if (result) {
+        setScanResult(`Scan complete! Score: ${result.overall}/100 | ${result.summary.total} findings (${result.summary.critical} critical, ${result.summary.high} high)`);
+      }
+      window.location.reload();
+    } catch (err: any) {
+      setScanResult(`Scan failed: ${err.message}`);
     } finally {
       setScanning(false);
     }

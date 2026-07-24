@@ -148,7 +148,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="glass-nav">
+      <header className="glass-nav shadow-[0_1px_4px_oklch(0_0_0/0.06)]">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-2.5">
             <Shield className="h-6 w-6 text-foreground" />

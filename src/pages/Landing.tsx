@@ -4,76 +4,160 @@ import { ArrowRight, Check, Shield, ChevronDown } from "lucide-react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router";
 
+const staggerDelay = 0.08; // ~80ms per line
+
 export default function Landing() {
   const navigate = useNavigate();
 
   return (
     <PublicLayout>
-      {/* Hero Section — full glass backdrop */}
-      <section className="relative overflow-hidden px-4 pt-28 pb-20 sm:px-6 sm:pt-40 lg:px-8">
-        {/* Subtle background decoration */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -left-40 -top-40 h-80 w-80 rounded-full bg-foreground/[0.02] blur-3xl" />
-          <div className="absolute -right-40 bottom-20 h-96 w-96 rounded-full bg-foreground/[0.015] blur-3xl" />
+      {/* ───── Hero Section ───── */}
+      {/* This section has:
+
+          1. Layered backdrop: a cold-blue-grey mesh gradient + noise texture
+          2. Two geometric shapes behind the content (rotated hexagon, rotated square)
+          3. Eyebrow badge with refined glass (glass-pill class)
+          4. Typography: Playfair Display serif for "Ship fast." / bold Inter for "Stay trusted."
+          5. Primary CTA with inner gradient + hover glow + arrow nudge micro-interaction
+          6. Secondary CTA with genuine glass (glass-btn class, not outline)
+          7. Staggered fade/slide-up at ~80ms per line
+          8. Intentional spacing rhythm — tighter above eyebrow, wider below tagline
+      */}
+      <section className="relative overflow-hidden px-4 pb-28 pt-20 sm:px-6 sm:pb-36 sm:pt-28 lg:px-8">
+        {/* Layer 1: Multi-tone mesh backdrop — off-white → pale slate → cold blue-gray whisper */}
+        <div className="pointer-events-none absolute inset-0">
+          <div className="absolute inset-0 bg-[oklch(0.985_0.002_247.84)]" />
+          <div className="absolute inset-0 bg-noise" />
+          {/* Soft tonal mesh: a very subtle cold blue-gray wash in the top-left, a pale slate in the bottom-right */}
+          <div className="absolute -left-1/4 -top-1/3 h-[800px] w-[800px] rounded-full bg-[oklch(0.92_0.008_260)]/40 blur-[120px]" />
+          <div className="absolute -bottom-1/3 -right-1/4 h-[700px] w-[700px] rounded-full bg-[oklch(0.94_0.005_240)]/30 blur-[100px]" />
+          <div className="absolute left-1/3 top-1/4 h-[600px] w-[600px] rounded-full bg-[oklch(0.96_0.003_230)]/20 blur-[150px]" />
         </div>
 
-        <div className="relative mx-auto max-w-4xl text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
+        {/* Layer 2: Geometric shapes — rotated hexagon outline + rotated square, certificate/verified motif */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          {/* Rotated hexagon — roughly centered, low opacity */}
+          <svg
+            className="absolute left-1/2 top-1/3 -translate-x-1/2 -translate-y-1/2 h-[520px] w-[520px] opacity-[0.04] sm:opacity-[0.06]"
+            viewBox="0 0 100 100"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            style={{ transform: "translate(-50%, -50%) rotate(15deg)" }}
           >
-            <div className="glass mb-8 inline-flex items-center gap-2.5 rounded-full px-4 py-1.5">
-              <Shield className="h-3.5 w-3.5 text-foreground" />
-              <span className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+            <polygon
+              points="50,5 95,27.5 95,72.5 50,95 5,72.5 5,27.5"
+              stroke="currentColor"
+              strokeWidth="0.5"
+              className="text-foreground"
+            />
+          </svg>
+          {/* Rotated square — offset, smaller */}
+          <div
+            className="absolute right-[15%] top-[55%] h-[180px] w-[180px] border border-foreground/5 opacity-[0.04] sm:opacity-[0.07]"
+            style={{ transform: "rotate(38deg)" }}
+          />
+          {/* Second smaller hexagon — offset top-right */}
+          <svg
+            className="absolute right-[10%] top-[18%] h-[140px] w-[140px] opacity-[0.03] sm:opacity-[0.05]"
+            viewBox="0 0 100 100"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            style={{ transform: "rotate(-10deg)" }}
+          >
+            <polygon
+              points="50,5 95,27.5 95,72.5 50,95 5,72.5 5,27.5"
+              stroke="currentColor"
+              strokeWidth="0.5"
+              className="text-foreground"
+            />
+          </svg>
+        </div>
+
+        {/* Content */}
+        <div className="relative mx-auto max-w-4xl text-center">
+          {/* Eyewbrow badge — refined glass (glass-pill) */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: "easeOut" }}
+            className="mb-10 flex justify-center"
+          >
+            <div className="glass-pill inline-flex items-center gap-2.5 rounded-full px-4 py-1.5">
+              <Shield className="h-3.5 w-3.5 text-foreground/70" />
+              <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-foreground/60">
                 The security layer vibe-coded startups show their investors
               </span>
             </div>
-            <h1 className="text-5xl font-light leading-[1.1] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
-              Ship fast.
-              <br />
-              <span className="font-medium">Stay trusted.</span>
-            </h1>
-            <p className="mx-auto mt-8 max-w-2xl text-lg leading-relaxed text-muted-foreground sm:text-xl">
-              Warden finds what&apos;s actually exploitable in your AI-generated
-              codebase — not just static warnings — then fixes it in a closed
-              loop and turns your clean state into a verifiable trust
-              certificate investors and buyers can check independently.
-            </p>
           </motion.div>
 
+          {/* Headline — stagger lines by ~80ms */}
+          <div className="space-y-0">
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.08, ease: [0.25, 0.1, 0.25, 1] }}
+            >
+              <h1 className="font-display text-5xl font-light leading-[1.08] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
+                Ship fast.
+              </h1>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.16, ease: [0.25, 0.1, 0.25, 1] }}
+            >
+              <h1 className="font-sans text-5xl font-semibold leading-[1.08] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
+                Stay trusted.
+              </h1>
+            </motion.div>
+          </div>
+
+          {/* Subtitle */}
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.28, ease: [0.25, 0.1, 0.25, 1] }}
+            className="mx-auto mt-10 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg"
+          >
+            Warden finds what&apos;s actually exploitable in your AI-generated
+            codebase — not just static warnings — then fixes it in a closed
+            loop and turns your clean state into a verifiable trust
+            certificate investors and buyers can check independently.
+          </motion.p>
+
+          {/* CTAs */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2, ease: "easeOut" }}
+            transition={{ duration: 0.6, delay: 0.4, ease: [0.25, 0.1, 0.25, 1] }}
             className="mt-12 flex flex-col items-center gap-4 sm:flex-row sm:justify-center"
           >
-            <Button
+            {/* Primary CTA — inner gradient, hover glow, arrow nudge */}
+            <button
               onClick={() => navigate("/auth")}
-              size="lg"
-              className="h-12 rounded-lg px-8 text-sm font-medium shadow-lg shadow-foreground/5"
+              className="btn-primary-glow group inline-flex h-12 items-center gap-2.5 rounded-[10px] px-7 text-sm font-medium tracking-wide"
             >
               Start your security review
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
+              <ArrowRight className="h-4 w-4 transition-transform duration-150 ease-out group-hover:translate-x-0.5" />
+            </button>
+
+            {/* Secondary CTA — genuine glass, pairs with eyebrow badge */}
+            <button
               onClick={() => {
                 document
                   .getElementById("how-it-works")
                   ?.scrollIntoView({ behavior: "smooth" });
               }}
-              className="h-12 rounded-lg px-8 text-sm font-medium"
+              className="glass-btn inline-flex h-12 items-center gap-2.5 rounded-[10px] px-7 text-sm font-medium tracking-wide text-foreground/80"
             >
               How it works
-              <ChevronDown className="ml-2 h-4 w-4" />
-            </Button>
+              <ChevronDown className="h-4 w-4" />
+            </button>
           </motion.div>
         </div>
       </section>
 
-      {/* How it works */}
+      {/* ───── How it works ───── */}
       <section
         id="how-it-works"
         className="relative border-t border-border/30 px-4 py-24 sm:px-6 lg:px-8"
@@ -138,7 +222,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* What Warden checks */}
+      {/* ───── What Warden checks ───── */}
       <section className="relative border-t border-border/30 px-4 py-24 sm:px-6 lg:px-8">
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute left-1/2 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/[0.015] blur-3xl" />
@@ -244,7 +328,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Trust Score breakdown */}
+      {/* ───── Trust Score breakdown ───── */}
       <section className="relative border-t border-border/30 px-4 py-24 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-4xl text-center">
           <h2 className="text-3xl font-light tracking-tight text-foreground sm:text-4xl">
@@ -287,7 +371,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* CTA */}
+      {/* ───── CTA ───── */}
       <section className="relative border-t border-border/30 px-4 py-24 sm:px-6 lg:px-8">
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute left-1/2 top-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/[0.02] blur-3xl" />
@@ -301,18 +385,17 @@ export default function Landing() {
             Don&apos;t let a security question kill your next deal. Get a verifiable
             trust certificate in minutes, not weeks.
           </p>
-          <Button
+          <button
             onClick={() => navigate("/auth")}
-            size="lg"
-            className="mt-10 h-12 rounded-lg px-8 text-sm font-medium shadow-lg shadow-foreground/5"
+            className="btn-primary-glow group mt-10 inline-flex h-12 items-center gap-2.5 rounded-[10px] px-7 text-sm font-medium tracking-wide"
           >
             Start your security review
-            <ArrowRight className="ml-2 h-4 w-4" />
-          </Button>
+            <ArrowRight className="h-4 w-4 transition-transform duration-150 ease-out group-hover:translate-x-0.5" />
+          </button>
         </div>
       </section>
 
-      {/* Footer */}
+      {/* ───── Footer ───── */}
       <footer className="glass-nav border-t px-4 py-10 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-6xl items-center justify-between">
           <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
