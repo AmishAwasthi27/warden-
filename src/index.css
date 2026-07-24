@@ -129,9 +129,74 @@
     text-wrap: balance;
   }
 
-  /* --- Glass utilities for the refined fintech/trust aesthetic --- */
+  /* ─── Skeleton loading shimmer ─── */
+  .skeleton {
+    @apply relative overflow-hidden rounded-lg bg-border/50;
+  }
+  .skeleton::after {
+    content: "";
+    @apply absolute inset-0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      oklch(1 0 0 / 0.4),
+      transparent
+    );
+    animation: shimmer 1.5s ease-in-out infinite;
+  }
+  .dark .skeleton::after {
+    background: linear-gradient(
+      90deg,
+      transparent,
+      oklch(1 0 0 / 0.06),
+      transparent
+    );
+  }
 
-  /* Eyebrow badge / pill — very light, semi-transparent glass */
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  /* ─── Subtle fade-in animation ─── */
+  @keyframes fade-in-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .animate-fade-in-up {
+    animation: fade-in-up 0.5s ease-out both;
+  }
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .animate-fade-in {
+    animation: fade-in 0.4s ease-out both;
+  }
+
+  /* ─── Scale badge (for severity pills, etc.) ─── */
+  @keyframes scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  .animate-scale-in {
+    animation: scale-in 0.2s ease-out both;
+  }
+
+  /* ─── Glass utilities ─── */
   .glass-pill {
     background: oklch(1 0 0 / 0.12);
     backdrop-filter: blur(18px);
@@ -146,7 +211,6 @@
     border: 1px solid oklch(1 0 0 / 0.1);
   }
 
-  /* Glass button / secondary CTA — transparent with blur, pairs with glass-pill */
   .glass-btn {
     background: oklch(1 0 0 / 0.08);
     backdrop-filter: blur(16px);
@@ -172,7 +236,6 @@
     background: oklch(1 0 0 / 0.08);
   }
 
-  /* General glass for cards/sections — more restrained */
   .glass {
     @apply bg-background/70 backdrop-blur-xl border border-border/30 shadow-sm;
   }
@@ -180,7 +243,7 @@
     @apply bg-background/85 backdrop-blur-2xl border border-border/40 shadow-md;
   }
   .glass-card {
-    @apply bg-white/80 dark:bg-[oklch(0.16_0.01_274.56)]/80 backdrop-blur-xl border border-border/30 shadow-sm transition-all hover:shadow-md hover:border-border/50;
+    @apply bg-white/80 dark:bg-[oklch(0.16_0.01_274.56)]/80 backdrop-blur-xl border border-border/30 shadow-sm transition-all duration-200 hover:shadow-md hover:border-border/50;
   }
   .glass-card-strong {
     @apply bg-white/90 dark:bg-[oklch(0.16_0.01_274.56)]/90 backdrop-blur-2xl border border-border/40 shadow-md;
@@ -193,14 +256,14 @@
     @apply bg-white/85 dark:bg-[oklch(0.14_0.008_274.56)]/85 backdrop-blur-2xl border border-white/20 dark:border-white/5 shadow-xl;
   }
 
-  /* Noise/grain texture overlay */
+  /* ─── Noise texture overlay ─── */
   .bg-noise {
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
     background-repeat: repeat;
     background-size: 128px 128px;
   }
 
-  /* Primary CTA — inner gradient button */
+  /* ─── Primary CTA button ─── */
   .btn-primary-glow {
     position: relative;
     background: linear-gradient(135deg, oklch(0.15 0.01 274.56) 0%, oklch(0.2 0.015 274.56) 100%);

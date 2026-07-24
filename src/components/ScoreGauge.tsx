@@ -22,12 +22,11 @@ export function ScoreGauge({
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (score / 100) * circumference;
 
-  // Score color - monochrome palette with subtle grading
   const getColor = (s: number) => {
-    if (s >= 80) return "oklch(0.45 0.12 155)"; // restrained green
-    if (s >= 60) return "oklch(0.6 0.1 100)"; // restrained yellow-green
-    if (s >= 40) return "oklch(0.65 0.12 80)"; // restrained amber
-    return "oklch(0.577 0.185 27.325)"; // restrained red
+    if (s >= 80) return "oklch(0.45 0.12 155)";
+    if (s >= 60) return "oklch(0.6 0.1 100)";
+    if (s >= 40) return "oklch(0.65 0.12 80)";
+    return "oklch(0.577 0.185 27.325)";
   };
 
   return (
@@ -47,7 +46,7 @@ export function ScoreGauge({
           stroke="oklch(0.91 0.005 274.56)"
           strokeWidth={strokeWidth}
         />
-        {/* Score circle */}
+        {/* Score circle - animated with CSS transition */}
         <circle
           cx={width / 2}
           cy={width / 2}
@@ -58,12 +57,12 @@ export function ScoreGauge({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          className="transition-all duration-700 ease-out"
+          style={{ transition: "stroke-dashoffset 0.7s ease-out, stroke 0.3s ease" }}
         />
       </svg>
       {showLabel && (
         <span
-          className="font-medium tracking-tight tabular-nums"
+          className="font-medium tracking-tight tabular-nums transition-all duration-300"
           style={{ fontSize, lineHeight: 1 }}
         >
           {score}
@@ -71,7 +70,7 @@ export function ScoreGauge({
       )}
       {label && (
         <span
-          className="text-muted-foreground"
+          className="text-muted-foreground transition-all duration-300"
           style={{ fontSize: labelSize, lineHeight: 1.2 }}
         >
           {label}
@@ -107,12 +106,14 @@ export function CategoryRow({ label, score }: CategoryScoreProps) {
   };
 
   return (
-    <div className="flex items-center justify-between gap-4">
-      <span className="text-sm text-muted-foreground min-w-[140px]">{displayLabel}</span>
+    <div className="flex items-center justify-between gap-4 group">
+      <span className="text-sm text-muted-foreground min-w-[140px] group-hover:text-foreground/80 transition-colors duration-200">
+        {displayLabel}
+      </span>
       <div className="flex items-center gap-3 flex-1">
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-border/60">
           <div
-            className={`h-full rounded-full ${getBarColor(score)} transition-all duration-500`}
+            className={`h-full rounded-full ${getBarColor(score)} transition-all duration-700 ease-out`}
             style={{ width: `${score}%` }}
           />
         </div>

@@ -1,4 +1,4 @@
-import { Shield } from "lucide-react";
+import { Shield, BadgeCheck } from "lucide-react";
 
 interface WardenBadgeProps {
   score: number;
@@ -20,7 +20,7 @@ export function WardenBadge({
   });
 
   return (
-    <div className="glass-card inline-flex flex-col items-center gap-4 rounded-xl p-6">
+    <div className="glass-card inline-flex flex-col items-center gap-5 rounded-xl p-7 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
       <div className="flex items-center gap-2.5">
         <Shield className="h-5 w-5 text-foreground" />
         <span className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
@@ -33,16 +33,17 @@ export function WardenBadge({
         </div>
         <div className="text-sm text-muted-foreground mt-1">Trust Score</div>
       </div>
-      <div className="text-center text-xs leading-relaxed text-muted-foreground">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground border-t border-border/20 pt-4 w-full justify-center">
+        <BadgeCheck className="h-3.5 w-3.5 text-green-600" />
         Verified {date}
       </div>
       <a
         href={`/verify/${publicSlug}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-sm text-foreground underline underline-offset-4 hover:text-muted-foreground transition-colors"
+        className="text-sm text-foreground underline underline-offset-4 hover:text-muted-foreground transition-colors duration-200 hover:no-underline"
       >
-        Verify this badge →
+        Verify this badge &rarr;
       </a>
     </div>
   );
@@ -65,7 +66,7 @@ export function BadgeEmbedCode({
       <p className="text-sm text-muted-foreground">
         Add this to your landing page to display your Warden Trust Badge:
       </p>
-      <pre className="overflow-x-auto rounded-lg border border-border/40 bg-secondary/80 p-4 text-xs leading-relaxed text-foreground font-mono">
+      <pre className="overflow-x-auto rounded-lg border border-border/30 bg-secondary/70 p-4 text-xs leading-relaxed text-foreground font-mono shadow-sm">
         {embedHtml}
       </pre>
     </div>
