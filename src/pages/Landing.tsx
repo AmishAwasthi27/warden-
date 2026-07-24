@@ -195,8 +195,6 @@ export default function Landing() {
                 viewport={{ once: true, margin: "-60px" }}
                 className="glass-card group relative rounded-xl p-7 transition-all duration-300 hover:-translate-y-1"
               >
-                {/* Hover accent line */}
-                <div className="absolute inset-x-6 -top-px h-px bg-foreground/0 group-hover:bg-foreground/20 transition-all duration-300" />
                 <span className="text-xs font-medium tracking-[0.25em] text-muted-foreground">
                   {item.step}
                 </span>
@@ -299,7 +297,6 @@ export default function Landing() {
                 viewport={{ once: true, margin: "-40px" }}
                 className="glass-card group relative rounded-xl p-6 transition-all duration-300 hover:-translate-y-0.5"
               >
-                <div className="absolute inset-x-6 -top-px h-px bg-foreground/0 group-hover:bg-foreground/15 transition-all duration-300" />
                 <h3 className="text-base font-medium text-foreground">
                   {group.title}
                 </h3>
