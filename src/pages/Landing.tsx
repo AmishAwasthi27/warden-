@@ -3,6 +3,7 @@ import { PublicLayout } from "@/components/WardenLayout";
 import { ArrowRight, Check, Shield, ChevronDown } from "lucide-react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router";
+import Spotlight from "@/components/Spotlight";
 
 const staggerDelay = 0.08;
 
@@ -24,10 +25,24 @@ export default function Landing() {
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute inset-0 bg-[oklch(0.985_0.002_247.84)]" />
           <div className="absolute inset-0 bg-noise" />
+          {/* Cold blue-gray soft blur orbs */}
           <div className="absolute -left-1/4 -top-1/3 h-[800px] w-[800px] rounded-full bg-[oklch(0.92_0.008_260)]/40 blur-[120px]" />
           <div className="absolute -bottom-1/3 -right-1/4 h-[700px] w-[700px] rounded-full bg-[oklch(0.94_0.005_240)]/30 blur-[100px]" />
           <div className="absolute left-1/3 top-1/4 h-[600px] w-[600px] rounded-full bg-[oklch(0.96_0.003_230)]/20 blur-[150px]" />
         </div>
+
+        {/* Animated spotlight sweeps */}
+        <Spotlight
+          gradientFirst="radial-gradient(68.54% 68.72% at 55.02% 31.46%, hsla(220, 30%, 75%, .08) 0, hsla(220, 20%, 55%, .02) 50%, hsla(220, 15%, 45%, 0) 80%)"
+          gradientSecond="radial-gradient(50% 50% at 50% 50%, hsla(220, 30%, 80%, .05) 0, hsla(220, 20%, 55%, .02) 80%, transparent 100%)"
+          gradientThird="radial-gradient(50% 50% at 50% 50%, hsla(220, 30%, 80%, .03) 0, hsla(220, 20%, 45%, .01) 80%, transparent 100%)"
+          translateY={-350}
+          width={560}
+          height={1380}
+          smallWidth={240}
+          duration={8}
+          xOffset={120}
+        />
 
         {/* Geometric shapes */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
