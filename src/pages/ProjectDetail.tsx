@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { WardenLayout } from "@/components/WardenLayout";
 import { ScoreGauge, CategoryRow } from "@/components/ScoreGauge";
+import { normalizeUrl } from "@/lib/utils";
 import { api } from "@/convex/_generated/api";
 import { useQuery, useMutation, useAction } from "convex/react";
 import { useParams, useNavigate } from "react-router";
@@ -203,7 +204,7 @@ export default function ProjectDetail() {
             <div className="mt-2 flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
               {project.liveUrl && (
                 <a
-                  href={project.liveUrl}
+                  href={normalizeUrl(project.liveUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-1.5 hover:text-foreground transition-colors duration-200"

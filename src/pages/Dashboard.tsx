@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { WardenLayout } from "@/components/WardenLayout";
 import { useAuth } from "@/hooks/use-auth";
+import { normalizeUrl } from "@/lib/utils";
 import { api } from "@/convex/_generated/api";
 import { useQuery, useMutation } from "convex/react";
 import {
@@ -145,7 +146,7 @@ export default function Dashboard() {
                     <input
                       value={newUrl}
                       onChange={(e) => setNewUrl(e.target.value)}
-                      placeholder="https://yourapp.com"
+                      placeholder="yourapp.com"
                       className="mt-1.5 block w-full rounded-lg border border-border/40 bg-background/60 px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-foreground/30 focus:outline-none focus:ring-1 focus:ring-foreground/10 transition-all"
                       onKeyDown={(e) => {
                         if (e.key === "Enter") handleCreate();

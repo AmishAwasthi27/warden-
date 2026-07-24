@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PublicLayout } from "@/components/WardenLayout";
+import { normalizeUrl } from "@/lib/utils";
 import { api } from "@/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { useParams } from "react-router";
@@ -153,7 +154,7 @@ export default function VerifyCertificate() {
           </h1>
           {certificate.project.liveUrl && (
             <a
-              href={certificate.project.liveUrl}
+              href={normalizeUrl(certificate.project.liveUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-3 inline-flex items-center gap-1.5 text-base text-muted-foreground hover:text-foreground transition-colors duration-200"
