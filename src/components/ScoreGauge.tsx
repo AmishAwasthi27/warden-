@@ -12,17 +12,17 @@ export function ScoreGauge({
   label,
 }: ScoreGaugeProps) {
   const dimensions = {
-    sm: { width: 48, strokeWidth: 3, fontSize: 11 },
-    md: { width: 72, strokeWidth: 4, fontSize: 14 },
-    lg: { width: 96, strokeWidth: 5, fontSize: 18 },
+    sm: { width: 56, strokeWidth: 4, fontSize: 14, labelSize: 10 },
+    md: { width: 80, strokeWidth: 5, fontSize: 18, labelSize: 11 },
+    lg: { width: 110, strokeWidth: 6, fontSize: 24, labelSize: 12 },
   }[size];
 
-  const { width, strokeWidth, fontSize } = dimensions;
+  const { width, strokeWidth, fontSize, labelSize } = dimensions;
   const radius = (width - strokeWidth * 2) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (score / 100) * circumference;
 
-  // Score color - monochrome palette, subtle grading
+  // Score color - monochrome palette with subtle grading
   const getColor = (s: number) => {
     if (s >= 80) return "oklch(0.45 0.12 155)"; // restrained green
     if (s >= 60) return "oklch(0.6 0.1 100)"; // restrained yellow-green
@@ -31,12 +31,12 @@ export function ScoreGauge({
   };
 
   return (
-    <div className="flex flex-col items-center gap-1">
+    <div className="flex flex-col items-center gap-1.5">
       <svg
         width={width}
         height={width}
         viewBox={`0 0 ${width} ${width}`}
-        className="-rotate-90"
+        className="-rotate-90 drop-shadow-sm"
       >
         {/* Background circle */}
         <circle
@@ -63,14 +63,17 @@ export function ScoreGauge({
       </svg>
       {showLabel && (
         <span
-          className="font-medium tracking-tight"
+          className="font-medium tracking-tight tabular-nums"
           style={{ fontSize, lineHeight: 1 }}
         >
           {score}
         </span>
       )}
       {label && (
-        <span className="text-[10px] leading-tight text-muted-foreground">
+        <span
+          className="text-muted-foreground"
+          style={{ fontSize: labelSize, lineHeight: 1.2 }}
+        >
           {label}
         </span>
       )}
@@ -96,17 +99,24 @@ export function CategoryRow({ label, score }: CategoryScoreProps) {
 
   const displayLabel = categoryLabels[label] || label;
 
+  const getBarColor = (s: number) => {
+    if (s >= 80) return "bg-green-600/80";
+    if (s >= 60) return "bg-amber-500/80";
+    if (s >= 40) return "bg-orange-500/80";
+    return "bg-red-500/80";
+  };
+
   return (
     <div className="flex items-center justify-between gap-4">
-      <span className="text-xs text-muted-foreground">{displayLabel}</span>
-      <div className="flex items-center gap-2">
-        <div className="h-1.5 w-24 overflow-hidden rounded-full bg-border">
+      <span className="text-sm text-muted-foreground min-w-[140px]">{displayLabel}</span>
+      <div className="flex items-center gap-3 flex-1">
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-border/60">
           <div
-            className="h-full rounded-full bg-foreground/60 transition-all duration-500"
+            className={`h-full rounded-full ${getBarColor(score)} transition-all duration-500`}
             style={{ width: `${score}%` }}
           />
         </div>
-        <span className="w-6 text-right text-xs font-medium tabular-nums text-foreground">
+        <span className="w-8 text-right text-sm font-medium tabular-nums text-foreground">
           {score}
         </span>
       </div>

@@ -100,59 +100,64 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background">
-      <div className="mb-8 flex items-center gap-2">
-        <Shield className="h-5 w-5 text-foreground" />
-        <span className="text-sm font-medium tracking-tight">Warden</span>
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-background overflow-hidden px-4">
+      {/* Subtle background glow */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute left-1/2 top-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/[0.02] blur-3xl" />
       </div>
 
-      <Card className="w-[360px] border-border/60 shadow-none">
+      <div className="relative mb-8 flex items-center gap-2.5">
+        <Shield className="h-6 w-6 text-foreground" />
+        <span className="text-base font-medium tracking-tight">Warden</span>
+      </div>
+
+      <Card className="glass-card-strong w-full max-w-[380px] rounded-xl border shadow-lg">
         {step === "signIn" ? (
           <>
-            <CardHeader className="text-center">
-              <CardTitle className="text-base font-medium">
+            <CardHeader className="text-center pb-2 pt-8">
+              <CardTitle className="text-xl font-medium">
                 Sign in to Warden
               </CardTitle>
-              <CardDescription className="text-xs">
+              <CardDescription className="text-sm mt-1.5">
                 Enter your email to log in or create an account
               </CardDescription>
             </CardHeader>
             <form onSubmit={handleEmailSubmit}>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-5 px-8 pb-6">
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     name="email"
                     placeholder="name@example.com"
                     type="email"
-                    className="rounded-sm pl-9 text-sm"
+                    className="rounded-lg pl-10 text-sm h-11"
                     disabled={isLoading}
                     required
                   />
                 </div>
                 {error && (
-                  <p className="text-xs text-red-500">{error}</p>
+                  <p className="text-sm text-red-500">{error}</p>
                 )}
                 <Button
                   type="submit"
-                  className="w-full rounded-sm text-xs h-9"
+                  className="w-full rounded-lg text-sm h-11 font-medium"
                   disabled={isLoading}
                 >
                   {isLoading ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
                     <>
                       Continue with email
-                      <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                      <ArrowRight className="ml-2 h-4 w-4" />
                     </>
                   )}
                 </Button>
                 <div className="relative">
                   <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t border-border/60" />
+                    <span className="w-full border-t border-border/40" />
                   </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-card px-2 text-muted-foreground">
+                  <div className="relative flex justify-center text-sm uppercase">
+                    <span className="bg-card px-3 text-muted-foreground">
                       Or
                     </span>
                   </div>
@@ -160,11 +165,11 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-full rounded-sm text-xs h-9"
+                  className="w-full rounded-lg text-sm h-11 font-medium"
                   onClick={handleGuestLogin}
                   disabled={isLoading}
                 >
-                  <UserX className="mr-1.5 h-3.5 w-3.5" />
+                  <UserX className="mr-2 h-4 w-4" />
                   Continue as guest
                 </Button>
               </CardContent>
@@ -172,19 +177,19 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
           </>
         ) : (
           <>
-            <CardHeader className="text-center">
-              <CardTitle className="text-base font-medium">
+            <CardHeader className="text-center pb-2 pt-8">
+              <CardTitle className="text-xl font-medium">
                 Check your email
               </CardTitle>
-              <CardDescription className="text-xs">
+              <CardDescription className="text-sm mt-1.5">
                 We sent a code to {step.email}
               </CardDescription>
             </CardHeader>
             <form onSubmit={handleOtpSubmit}>
-              <CardContent className="space-y-4 pb-4">
+              <CardContent className="space-y-5 px-8 pb-4">
                 <input type="hidden" name="email" value={step.email} />
                 <input type="hidden" name="code" value={otp} />
-                <div className="flex justify-center">
+                <div className="flex justify-center py-2">
                   <InputOTP
                     value={otp}
                     onChange={setOtp}
@@ -199,31 +204,31 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                   </InputOTP>
                 </div>
                 {error && (
-                  <p className="text-center text-xs text-red-500">{error}</p>
+                  <p className="text-center text-sm text-red-500">{error}</p>
                 )}
-                <p className="text-center text-xs text-muted-foreground">
+                <p className="text-center text-sm text-muted-foreground">
                   Didn't receive a code?{" "}
                   <Button
                     variant="link"
-                    className="h-auto p-0 text-xs"
+                    className="h-auto p-0 text-sm font-medium"
                     onClick={() => setStep("signIn")}
                   >
                     Try again
                   </Button>
                 </p>
               </CardContent>
-              <CardFooter className="flex-col gap-2">
+              <CardFooter className="flex-col gap-3 px-8 pb-8">
                 <Button
                   type="submit"
-                  className="w-full rounded-sm text-xs h-9"
+                  className="w-full rounded-lg text-sm h-11 font-medium"
                   disabled={isLoading || otp.length !== 6}
                 >
                   {isLoading ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
                     <>
                       Verify code
-                      <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                      <ArrowRight className="ml-2 h-4 w-4" />
                     </>
                   )}
                 </Button>
@@ -232,7 +237,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                   variant="ghost"
                   onClick={() => setStep("signIn")}
                   disabled={isLoading}
-                  className="w-full rounded-sm text-xs h-9 text-muted-foreground"
+                  className="w-full rounded-lg text-sm h-11 text-muted-foreground"
                 >
                   Use different email
                 </Button>

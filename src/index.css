@@ -43,7 +43,7 @@
 }
 
 :root {
-  --radius: 0.125rem;
+  --radius: 0.25rem;
   --background: oklch(0.985 0.002 247.84);
   --foreground: oklch(0.13 0.008 274.56);
   --card: oklch(1 0 0);
@@ -114,6 +114,8 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
     font-feature-settings: "ss01", "ss02", "cv01", "cv02";
+    font-size: 16px;
+    line-height: 1.6;
   }
   button:not([disabled]),
   [role="button"]:not([disabled]) {
@@ -124,5 +126,25 @@
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+
+  /* Glass morphism utilities */
+  .glass {
+    @apply bg-background/70 backdrop-blur-xl border border-border/30 shadow-sm;
+  }
+  .glass-strong {
+    @apply bg-background/85 backdrop-blur-2xl border border-border/40 shadow-md;
+  }
+  .glass-card {
+    @apply bg-white/80 dark:bg-[oklch(0.16_0.01_274.56)]/80 backdrop-blur-xl border border-border/30 shadow-sm transition-all hover:shadow-md hover:border-border/50;
+  }
+  .glass-card-strong {
+    @apply bg-white/90 dark:bg-[oklch(0.16_0.01_274.56)]/90 backdrop-blur-2xl border border-border/40 shadow-md;
+  }
+  .glass-nav {
+    @apply bg-background/80 backdrop-blur-2xl border-b border-border/20 shadow-sm;
+  }
+  .glass-certificate {
+    @apply bg-white/85 dark:bg-[oklch(0.14_0.008_274.56)]/85 backdrop-blur-2xl border border-white/20 dark:border-white/5 shadow-xl;
   }
 }

@@ -2,13 +2,10 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import {
   ChevronRight,
-  FileText,
   LayoutDashboard,
   LogOut,
   Plus,
-  Search,
   Shield,
-  User,
   Menu,
   X,
 } from "lucide-react";
@@ -42,19 +39,19 @@ export function WardenLayout({ children }: WardenLayoutProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Top navigation bar */}
-      <header className="sticky top-0 z-50 border-b border-border/60 bg-background/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
+      {/* Glass navigation bar */}
+      <header className="glass-nav sticky top-0 z-50">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-4">
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="-ml-1 flex h-8 w-8 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground md:hidden"
+              className="-ml-1 flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors md:hidden"
             >
-              {sidebarOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
-            <Link to="/dashboard" className="flex items-center gap-2">
-              <Shield className="h-5 w-5 text-foreground" />
-              <span className="text-sm font-medium tracking-tight">Warden</span>
+            <Link to="/dashboard" className="flex items-center gap-2.5">
+              <Shield className="h-6 w-6 text-foreground" />
+              <span className="text-base font-medium tracking-tight">Warden</span>
             </Link>
           </div>
           <nav className="hidden items-center gap-1 md:flex">
@@ -62,73 +59,73 @@ export function WardenLayout({ children }: WardenLayoutProps) {
               <Link
                 key={item.href}
                 to={item.href}
-                className={`flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs transition-colors ${
+                className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm transition-all ${
                   isActive(item.href)
-                    ? "bg-secondary text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "glass-strong text-foreground font-medium"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
                 }`}
               >
-                <item.icon className="h-3.5 w-3.5" />
+                <item.icon className="h-4 w-4" />
                 {item.label}
               </Link>
             ))}
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+              className="h-9 gap-2 rounded-lg text-sm text-muted-foreground hover:text-foreground"
               onClick={() => navigate("/dashboard")}
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-4 w-4" />
               <span className="hidden sm:inline">New Project</span>
             </Button>
-            <div className="flex items-center gap-2 border-l border-border/60 pl-2">
-              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-secondary text-[10px] font-medium text-foreground">
+            <div className="flex items-center gap-3 border-l border-border/30 pl-3">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary text-sm font-medium text-foreground">
                 {user?.name?.charAt(0)?.toUpperCase() || "U"}
               </div>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                className="h-9 rounded-lg px-2.5 text-sm text-muted-foreground hover:text-foreground"
                 onClick={handleSignOut}
               >
-                <LogOut className="h-3.5 w-3.5" />
+                <LogOut className="h-4 w-4" />
               </Button>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Mobile sidebar */}
+      {/* Mobile sidebar with glass effect */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
           <div
-            className="fixed inset-0 bg-black/20"
+            className="fixed inset-0 bg-black/10 backdrop-blur-sm"
             onClick={() => setSidebarOpen(false)}
           />
-          <div className="fixed inset-y-0 left-0 z-50 w-56 border-r border-border/60 bg-background p-4">
-            <div className="mb-6">
-              <Link to="/dashboard" className="flex items-center gap-2">
-                <Shield className="h-5 w-5 text-foreground" />
-                <span className="text-sm font-medium tracking-tight">Warden</span>
+          <div className="glass-strong fixed inset-y-0 left-0 z-50 w-64 border-r p-6">
+            <div className="mb-8">
+              <Link to="/dashboard" className="flex items-center gap-2.5">
+                <Shield className="h-6 w-6 text-foreground" />
+                <span className="text-base font-medium tracking-tight">Warden</span>
               </Link>
             </div>
-            <nav className="flex flex-col gap-1">
+            <nav className="flex flex-col gap-1.5">
               {navItems.map((item) => (
                 <Link
                   key={item.href}
                   to={item.href}
                   onClick={() => setSidebarOpen(false)}
-                  className={`flex items-center gap-2 rounded-sm px-3 py-2 text-sm transition-colors ${
+                  className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm transition-all ${
                     isActive(item.href)
-                      ? "bg-secondary text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "glass-strong text-foreground font-medium"
+                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
                   }`}
                 >
-                  <item.icon className="h-4 w-4" />
+                  <item.icon className="h-5 w-5" />
                   {item.label}
-                  <ChevronRight className="ml-auto h-3 w-3 text-muted-foreground/40" />
+                  <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground/40" />
                 </Link>
               ))}
             </nav>
@@ -137,7 +134,7 @@ export function WardenLayout({ children }: WardenLayoutProps) {
       )}
 
       {/* Main content */}
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         {children}
       </main>
     </div>
@@ -151,18 +148,18 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b border-border/40">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-2">
-            <Shield className="h-5 w-5 text-foreground" />
-            <span className="text-sm font-medium tracking-tight">Warden</span>
+      <header className="glass-nav">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <Link to="/" className="flex items-center gap-2.5">
+            <Shield className="h-6 w-6 text-foreground" />
+            <span className="text-base font-medium tracking-tight">Warden</span>
           </Link>
           <div className="flex items-center gap-3">
             {isAuthenticated ? (
               <Button
                 variant="default"
                 size="sm"
-                className="h-8 rounded-sm text-xs"
+                className="h-10 rounded-lg px-5 text-sm font-medium"
                 onClick={() => navigate("/dashboard")}
               >
                 Dashboard
@@ -171,7 +168,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
               <Button
                 variant="default"
                 size="sm"
-                className="h-8 rounded-sm text-xs"
+                className="h-10 rounded-lg px-5 text-sm font-medium shadow-lg shadow-foreground/5"
                 onClick={() => navigate("/auth")}
               >
                 Sign in

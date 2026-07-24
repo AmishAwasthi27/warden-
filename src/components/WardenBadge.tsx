@@ -20,27 +20,27 @@ export function WardenBadge({
   });
 
   return (
-    <div className="inline-flex flex-col items-center gap-3 rounded-sm border border-border/60 bg-white p-4">
-      <div className="flex items-center gap-2">
-        <Shield className="h-4 w-4 text-foreground" />
-        <span className="text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+    <div className="glass-card inline-flex flex-col items-center gap-4 rounded-xl p-6">
+      <div className="flex items-center gap-2.5">
+        <Shield className="h-5 w-5 text-foreground" />
+        <span className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
           Warden Verified
         </span>
       </div>
       <div className="text-center">
-        <div className="text-3xl font-light tracking-tight text-foreground">
+        <div className="text-4xl font-light tracking-tight text-foreground">
           {score}
         </div>
-        <div className="text-[10px] text-muted-foreground">Trust Score</div>
+        <div className="text-sm text-muted-foreground mt-1">Trust Score</div>
       </div>
-      <div className="text-center text-[9px] leading-relaxed text-muted-foreground">
+      <div className="text-center text-xs leading-relaxed text-muted-foreground">
         Verified {date}
       </div>
       <a
         href={`/verify/${publicSlug}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-[9px] text-foreground underline underline-offset-2 hover:text-muted-foreground transition-colors"
+        className="text-sm text-foreground underline underline-offset-4 hover:text-muted-foreground transition-colors"
       >
         Verify this badge →
       </a>
@@ -61,11 +61,11 @@ export function BadgeEmbedCode({
 </a>`;
 
   return (
-    <div className="space-y-2">
-      <p className="text-xs text-muted-foreground">
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
         Add this to your landing page to display your Warden Trust Badge:
       </p>
-      <pre className="overflow-x-auto rounded-sm border border-border/60 bg-secondary p-3 text-[10px] leading-relaxed text-foreground">
+      <pre className="overflow-x-auto rounded-lg border border-border/40 bg-secondary/80 p-4 text-xs leading-relaxed text-foreground font-mono">
         {embedHtml}
       </pre>
     </div>
