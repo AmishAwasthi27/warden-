@@ -7,6 +7,7 @@ import { ScoreGauge, CategoryRow } from "@/components/ScoreGauge";
 import { ArchitectureDiagram } from "@/components/ArchitectureDiagram";
 import { RiskTimeline } from "@/components/RiskTimeline";
 import { normalizeUrl } from "@/lib/utils";
+import { generateTrustReport } from "@/lib/trustReport";
 import { api } from "@/convex/_generated/api";
 import { useQuery, useMutation, useAction } from "convex/react";
 import { useParams, useNavigate } from "react-router";
@@ -17,6 +18,7 @@ import {
   ChevronLeft,
   Clock,
   Copy,
+  Download,
   ExternalLink,
   FileText,
   LayoutDashboard,
@@ -156,6 +158,28 @@ export default function ProjectDetail() {
     if (result?.publicSlug) {
       alert(`Certificate issued! Public verification slug: ${result.publicSlug}`);
     }
+  };
+
+  const handleDownloadReport = () => {
+    if (!project || !project.certificate || !project.latestScore) return;
+    generateTrustReport({
+      projectName: project.name,
+      projectUrl: project.liveUrl || undefined,
+      overallScore: project.latestScore.overall,
+      categories: project.latestScore.categories,
+      findingsSummary: {
+        total: project.findings?.length || 0,
+        critical: project.findings?.filter((f: any) => f.severity === "critical").length || 0,
+        high: project.findings?.filter((f: any) => f.severity === "high").length || 0,
+        medium: project.findings?.filter((f: any) => f.severity === "medium").length || 0,
+        low: project.findings?.filter((f: any) => f.severity === "low").length || 0,
+        verifiedFixes: project.findings?.filter((f: any) => f.status === "verified_fixed").length || 0,
+      },
+      lastVerifiedAt: project.certificate.lastVerifiedAt,
+      issuedAt: project.certificate.issuedAt,
+      expiresAt: project.certificate.expiresAt,
+      certificateId: project.certificate.publicSlug,
+    });
   };
 
   if (!project) {
@@ -365,9 +389,18 @@ export default function ProjectDetail() {
                   {project.certificate ? "Active" : "\u2014"}
                 </div>
                 {project.certificate && (
-                  <div className="mt-2 text-sm text-muted-foreground/80">
-                    Issued {formatDate(project.certificate.issuedAt)}
-                  </div>
+                  <>
+                    <div className="mt-2 text-sm text-muted-foreground/80">
+                      Issued {formatDate(project.certificate.issuedAt)}
+                    </div>
+                    <button
+                      onClick={handleDownloadReport}
+                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-foreground hover:text-muted-foreground transition-colors duration-200"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Download PDF Report
+                    </button>
+                  </>
                 )}
                 {!project.certificate && (
                   <div className="mt-2 text-xs text-muted-foreground/60">

@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PublicLayout } from "@/components/WardenLayout";
 import { normalizeUrl } from "@/lib/utils";
+import { generateTrustReport } from "@/lib/trustReport";
 import { api } from "@/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { useParams } from "react-router";
@@ -17,6 +18,7 @@ import {
   ArrowUpRight,
   FileCheck,
   Verified,
+  Download,
 } from "lucide-react";
 
 function ScoreRing({ score }: { score: number }) {
@@ -132,6 +134,20 @@ export default function VerifyCertificate() {
   }
 
   const isExpired = Date.now() > certificate.expiresAt;
+
+  const handleDownloadReport = () => {
+    generateTrustReport({
+      projectName: certificate.projectName,
+      projectUrl: certificate.project.liveUrl || undefined,
+      overallScore: certificate.overallScore,
+      categories: certificate.categories,
+      findingsSummary: certificate.findingsSummary,
+      lastVerifiedAt: certificate.lastVerifiedAt,
+      issuedAt: certificate.issuedAt,
+      expiresAt: certificate.expiresAt,
+      certificateId: certificate.publicSlug,
+    });
+  };
 
   return (
     <PublicLayout>
@@ -341,13 +357,20 @@ export default function VerifyCertificate() {
           </Card>
         </motion.div>
 
-        {/* Methodology link */}
+        {/* Actions */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.8, duration: 0.4 }}
-          className="mt-8 text-center"
+          className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center"
         >
+          <Button
+            onClick={handleDownloadReport}
+            className="h-11 gap-2.5 rounded-xl px-6 text-sm font-medium shadow-lg shadow-foreground/5 transition-all duration-200 hover:shadow-xl hover:-translate-y-0.5"
+          >
+            <Download className="h-4 w-4" />
+            Download PDF Report
+          </Button>
           <a
             href="#"
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground transition-colors duration-200"
