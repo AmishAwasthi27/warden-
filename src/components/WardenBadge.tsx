@@ -4,14 +4,12 @@ interface WardenBadgeProps {
   score: number;
   verifiedAt: number;
   publicSlug: string;
-  projectName: string;
 }
 
 export function WardenBadge({
   score,
   verifiedAt,
   publicSlug,
-  projectName,
 }: WardenBadgeProps) {
   const date = new Date(verifiedAt).toLocaleDateString("en-US", {
     year: "numeric",

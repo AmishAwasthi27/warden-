@@ -9,15 +9,10 @@ import { useParams } from "react-router";
 import { motion } from "framer-motion";
 import {
   Shield,
-  CheckCircle2,
-  AlertTriangle,
-  ExternalLink,
   Clock,
   XCircle,
   BadgeCheck,
   ArrowUpRight,
-  FileCheck,
-  Verified,
   Download,
 } from "lucide-react";
 
@@ -133,6 +128,7 @@ export default function VerifyCertificate() {
     );
   }
 
+  // eslint-disable-next-line react-hooks/purity -- checking certificate expiry is acceptable during render
   const isExpired = Date.now() > certificate.expiresAt;
 
   const handleDownloadReport = () => {

@@ -87,21 +87,6 @@ export function generateTrustReport(data: ReportData): void {
     y += 6;
   };
 
-  const wrapText = (
-    text: string,
-    x: number,
-    width: number,
-    size: number,
-    style: "normal" | "bold" | "italic" = "normal",
-    align: "left" | "center" | "right" = "left"
-  ): number => {
-    doc.setFont("helvetica", style);
-    doc.setFontSize(size);
-    const lines = doc.splitTextToSize(text, width);
-    doc.text(lines, x, y, { align });
-    return lines.length * size * 0.35;
-  };
-
   // ─── Header ────────────────────────────────────────────────────
   // Top bar
   doc.setFillColor(20, 22, 28);

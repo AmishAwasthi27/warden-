@@ -9,7 +9,7 @@ export const runScan: ReturnType<typeof action> = action({
     projectId: v.id("projects"),
     liveUrl: v.optional(v.string()),
   },
-  handler: async (ctx, args: any) => {
+  handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
 

@@ -1,9 +1,10 @@
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { mutation, query } from "./_generated/server";
-import { Doc, Id } from "./_generated/dataModel";
+import { Id } from "./_generated/dataModel";
 
 async function getAuthedProject(ctx: any, projectId: Id<"projects">) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const userId = await getAuthUserId(ctx);
   if (!userId) throw new Error("Not authenticated");
   const project = await ctx.db.get(projectId);
@@ -25,7 +26,7 @@ export const triggerScan = mutation({
     ),
   },
   handler: async (ctx, args) => {
-    const { project } = await getAuthedProject(ctx, args.projectId);
+    await getAuthedProject(ctx, args.projectId);
 
     const scanId = await ctx.db.insert("scans", {
       projectId: args.projectId,

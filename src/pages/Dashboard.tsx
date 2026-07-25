@@ -1,19 +1,14 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { WardenLayout } from "@/components/WardenLayout";
-import { useAuth } from "@/hooks/use-auth";
-import { normalizeUrl } from "@/lib/utils";
+import { Card, CardContent } from "@/components/ui/card";import { WardenLayout } from "@/components/WardenLayout";
 import { api } from "@/convex/_generated/api";
 import { useQuery, useMutation } from "convex/react";
 import {
   ArrowRight,
   Plus,
-  Shield,
   AlertTriangle,
   CheckCircle2,
   Clock,
   ExternalLink,
-  FolderOpen,
   RefreshCw,
   BarChart3,
 } from "lucide-react";
@@ -35,7 +30,6 @@ function SkeletonCard() {
 }
 
 export default function Dashboard() {
-  const { user } = useAuth();
   const navigate = useNavigate();
   const projects = useQuery(api.projects.list);
   const createProject = useMutation(api.projects.create);

@@ -11,7 +11,6 @@ import {
   BadgeCheck,
   ArrowRight,
   Building2,
-  TrendingUp,
   Users,
   FileSearch,
 } from "lucide-react";

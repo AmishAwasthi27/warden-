@@ -1,11 +1,8 @@
-import { Button } from "@/components/ui/button";
 import { PublicLayout } from "@/components/WardenLayout";
 import { ArrowRight, Check, Shield, ChevronDown } from "lucide-react";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router";
 import Spotlight from "@/components/Spotlight";
-
-const staggerDelay = 0.08;
 
 const fadeUp = (delay = 0) => ({
   initial: { opacity: 0, y: 24 },

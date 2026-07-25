@@ -1,4 +1,5 @@
-import { Doc, Id } from "../_generated/dataModel";
+/* eslint-disable no-useless-escape */
+import { Doc } from "../_generated/dataModel";
 
 // ─── Types ────────────────────────────────────────────────────────────────
 
@@ -89,8 +90,8 @@ export function detectStack(name: string, liveUrl?: string, hints?: string[]): D
 // ─── Check generators ─────────────────────────────────────────────────────
 
 function generateStaticChecks(
-  stack: Doc<"projects">["stackDetected"],
-  projectName: string,
+  _stack: Doc<"projects">["stackDetected"],
+  _projectName: string,
 ): ScannerFinding[] {
   const findings: ScannerFinding[] = [];
 
@@ -816,7 +817,7 @@ v=DMARC1; p=quarantine; rua=mailto:dmarc@yourdomain.com; pct=100`,
 // ─── Agentic/AI Attack-Surface check generator ───────────────────────────
 
 function generateAgenticChecks(
-  liveUrl?: string,
+  _liveUrl?: string,
 ): ScannerFinding[] {
   const findings: ScannerFinding[] = [];
 
