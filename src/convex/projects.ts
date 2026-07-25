@@ -149,6 +149,8 @@ export const update = mutation({
     liveUrl: v.optional(v.string()),
     badgeEnabled: v.optional(v.boolean()),
     publicDirectoryOptIn: v.optional(v.boolean()),
+    scheduledScanEnabled: v.optional(v.boolean()),
+    webhookSecret: v.optional(v.string()),
     plan: v.optional(
       v.union(
         v.literal("free"),
@@ -168,6 +170,29 @@ export const update = mutation({
       ...updates,
       updatedAt: Date.now(),
     });
+  },
+});
+
+// Get a project by slug (public, no auth required — used by webhook)
+export const getBySlug = query({
+  args: { slug: v.string() },
+  handler: async (ctx, args) => {
+    const project = await ctx.db
+      .query("projects")
+      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
+      .first();
+    return project ?? null;
+  },
+});
+
+// List projects with scheduled scanning enabled (internal, no auth — used by cron)
+export const listScheduled = query({
+  args: {},
+  handler: async (ctx) => {
+    // Fetch all projects and filter for scheduled scans
+    // Convex doesn't support compound indexes with optional fields, so we collect and filter
+    const projects = await ctx.db.query("projects").collect();
+    return projects.filter((p) => p.scheduledScanEnabled === true);
   },
 });
 

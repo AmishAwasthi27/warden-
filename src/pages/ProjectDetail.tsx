@@ -8,6 +8,7 @@ import { ArchitectureDiagram } from "@/components/ArchitectureDiagram";
 import { RiskTimeline } from "@/components/RiskTimeline";
 import { normalizeUrl } from "@/lib/utils";
 import { generateTrustReport } from "@/lib/trustReport";
+import { WardenBadge, BadgeEmbedCode } from "@/components/WardenBadge";
 import { api } from "@/convex/_generated/api";
 import { useQuery, useMutation, useAction } from "convex/react";
 import { useParams, useNavigate } from "react-router";
@@ -25,13 +26,14 @@ import {
   RefreshCw,
   ScanLine,
   Shield,
+  Settings,
   TrendingUp,
   XCircle,
   Bug,
   Check,
   ChevronDown,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -64,10 +66,18 @@ export default function ProjectDetail() {
     api.projects.getArchitectureDiagram,
     projectId ? { projectId: projectId as any } : "skip"
   );
+  const updateProject = useMutation(api.projects.update);
   const [activeTab, setActiveTab] = useState("findings");
   const [scanning, setScanning] = useState(false);
   const [verifying, setVerifying] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [badgeEnabled, setBadgeEnabled] = useState(false);
+  const [directoryOptIn, setDirectoryOptIn] = useState(false);
+  const [scheduledScan, setScheduledScan] = useState(false);
+  const [webhookSecret, setWebhookSecret] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [embedCopied, setEmbedCopied] = useState(false);
+  const [secretCopied, setSecretCopied] = useState(false);
 
   const formatDate = (ts: number) =>
     new Date(ts).toLocaleDateString("en-US", {
@@ -181,6 +191,43 @@ export default function ProjectDetail() {
       certificateId: project.certificate.publicSlug,
     });
   };
+
+  // Sync project settings into local state
+  useEffect(() => {
+    if (project) {
+      setBadgeEnabled(project.badgeEnabled ?? false);
+      setDirectoryOptIn(project.publicDirectoryOptIn ?? false);
+      setScheduledScan(project.scheduledScanEnabled ?? false);
+      setWebhookSecret(project.webhookSecret ?? "");
+    }
+  }, [project]);
+
+  const handleSaveSettings = async () => {
+    if (!projectId) return;
+    setSaving(true);
+    try {
+      await updateProject({
+        projectId: projectId as any,
+        badgeEnabled,
+        publicDirectoryOptIn: directoryOptIn,
+        scheduledScanEnabled: scheduledScan,
+        webhookSecret: webhookSecret || undefined,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const generateWebhookSecret = () => {
+    const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+    let result = "";
+    for (let i = 0; i < 32; i++) {
+      result += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    setWebhookSecret(result);
+  };
+
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://warden.dev";
 
   if (!project) {
     return (
@@ -452,6 +499,13 @@ export default function ProjectDetail() {
               >
                 <TrendingUp className="mr-1.5 h-4 w-4" />
                 Timeline
+              </TabsTrigger>
+              <TabsTrigger
+                value="settings"
+                className="rounded-none border-b-2 border-transparent px-1 py-3 text-sm data-[state=active]:border-foreground data-[state=active]:text-foreground text-muted-foreground transition-all duration-200"
+              >
+                <Settings className="mr-1.5 h-4 w-4" />
+                Settings
               </TabsTrigger>
             </TabsList>
 
@@ -797,6 +851,301 @@ export default function ProjectDetail() {
                 scanId: s.scanId,
                 findingsCount: s.findingsCount,
               }))} />
+            </TabsContent>
+
+            <TabsContent value="settings" className="mt-6 space-y-6">
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                {/* Badge & Directory Settings */}
+                <Card className="glass-card rounded-xl border shadow-sm">
+                  <CardContent className="p-6 space-y-6">
+                    <div>
+                      <h3 className="text-base font-medium text-foreground">
+                        Trust Badge
+                      </h3>
+                      <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
+                        Display a Warden Trust Badge on your landing page so
+                        visitors, investors, and buyers can verify your
+                        security status with one click.
+                      </p>
+                    </div>
+
+                    {/* Badge toggle */}
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-sm font-medium text-foreground">
+                          Enable trust badge
+                        </span>
+                        <p className="text-sm text-muted-foreground mt-0.5">
+                          Shows a clickable Warden badge on your site
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setBadgeEnabled(!badgeEnabled)}
+                        className={`relative h-7 w-12 rounded-full transition-colors duration-200 ${
+                          badgeEnabled
+                            ? "bg-green-600"
+                            : "bg-border/60"
+                        }`}
+                      >
+                        <span
+                          className={`absolute top-0.5 left-0.5 block h-6 w-6 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                            badgeEnabled ? "translate-x-5" : "translate-x-0"
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    {/* Directory opt-in toggle */}
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-sm font-medium text-foreground">
+                          Public directory listing
+                        </span>
+                        <p className="text-sm text-muted-foreground mt-0.5">
+                          Appear in the verified companies directory at{" "}
+                          <span className="font-mono text-xs">/directory</span>
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setDirectoryOptIn(!directoryOptIn)}
+                        className={`relative h-7 w-12 rounded-full transition-colors duration-200 ${
+                          directoryOptIn
+                            ? "bg-green-600"
+                            : "bg-border/60"
+                        }`}
+                      >
+                        <span
+                          className={`absolute top-0.5 left-0.5 block h-6 w-6 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                            directoryOptIn ? "translate-x-5" : "translate-x-0"
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    <div className="border-t border-border/20 pt-5">
+                      <Button
+                        onClick={handleSaveSettings}
+                        disabled={saving}
+                        className="h-10 rounded-lg px-5 text-sm font-medium"
+                      >
+                        {saving ? "Saving..." : "Save Settings"}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Badge Preview */}
+                {badgeEnabled && project.certificate && (
+                  <Card className="glass-card rounded-xl border shadow-sm">
+                    <CardContent className="p-6 space-y-6">
+                      <div>
+                        <h3 className="text-base font-medium text-foreground">
+                          Badge Preview
+                        </h3>
+                        <p className="mt-1.5 text-sm text-muted-foreground">
+                          This is what visitors will see on your site.
+                        </p>
+                      </div>
+
+                      <div className="flex justify-center">
+                        <WardenBadge
+                          score={project.certificate.overallScore}
+                          verifiedAt={project.certificate.lastVerifiedAt}
+                          publicSlug={project.certificate.publicSlug}
+                          projectName={project.name}
+                        />
+                      </div>
+
+                      <div className="border-t border-border/20 pt-5">
+                        <BadgeEmbedCode
+                          publicSlug={project.certificate.publicSlug}
+                          origin={origin}
+                        />
+                        <button
+                          onClick={() => {
+                            navigator.clipboard.writeText(
+                              `<a href="${origin}/verify/${project.certificate!.publicSlug}" target="_blank" rel="noopener noreferrer"><img src="${origin}/api/badge/${project.certificate!.publicSlug}" alt="Warden Trust Score" width="180" height="200" /></a>`
+                            );
+                            setEmbedCopied(true);
+                            setTimeout(() => setEmbedCopied(false), 2000);
+                          }}
+                          className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-foreground hover:text-muted-foreground transition-colors duration-200"
+                        >
+                          {embedCopied ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-green-600" />
+                              Copied!
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              Copy HTML
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Verification URL */}
+                {project.certificate && (
+                  <Card className="glass-card rounded-xl border shadow-sm">
+                    <CardContent className="p-6">
+                      <h3 className="text-base font-medium text-foreground">
+                        Public Verification Page
+                      </h3>
+                      <p className="mt-1.5 text-sm text-muted-foreground">
+                        Share this link so anyone can verify your trust
+                        certificate without logging in.
+                      </p>
+                      <div className="mt-4 flex items-center gap-3">
+                        <code className="flex-1 rounded-lg border border-border/30 bg-secondary/60 px-4 py-2.5 text-sm font-mono text-foreground truncate">
+                          {origin}/verify/{project.certificate.publicSlug}
+                        </code>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            navigator.clipboard.writeText(
+                              `${origin}/verify/${project.certificate!.publicSlug}`
+                            );
+                            setCopiedId("verify-url");
+                            setTimeout(() => setCopiedId(null), 2000);
+                          }}
+                          className="h-10 gap-2 rounded-lg px-4 text-sm shrink-0"
+                        >
+                          {copiedId === "verify-url" ? (
+                            <>
+                              <Check className="h-4 w-4 text-green-600" />
+                              Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-4 w-4" />
+                              Copy
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Continuous Scanning Settings */}
+                <Card className="glass-card rounded-xl border shadow-sm">
+                  <CardContent className="p-6 space-y-6">
+                    <div>
+                      <h3 className="text-base font-medium text-foreground">
+                        Continuous Protection
+                      </h3>
+                      <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
+                        Automatically re-scan your project on a weekly
+                        schedule and via deploy webhooks so your trust
+                        certificate stays current.
+                      </p>
+                    </div>
+
+                    {/* Scheduled scanning toggle */}
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-sm font-medium text-foreground">
+                          Weekly auto-scans
+                        </span>
+                        <p className="text-sm text-muted-foreground mt-0.5">
+                          Re-scan every 7 days automatically
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setScheduledScan(!scheduledScan)}
+                        className={`relative h-7 w-12 rounded-full transition-colors duration-200 ${
+                          scheduledScan
+                            ? "bg-green-600"
+                            : "bg-border/60"
+                        }`}
+                      >
+                        <span
+                          className={`absolute top-0.5 left-0.5 block h-6 w-6 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                            scheduledScan ? "translate-x-5" : "translate-x-0"
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    {/* Webhook secret */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="text-sm font-medium text-foreground">
+                            Deploy webhook
+                          </span>
+                          <p className="text-sm text-muted-foreground mt-0.5">
+                            Trigger a scan whenever you deploy
+                          </p>
+                        </div>
+                      </div>
+
+                      {!webhookSecret ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={generateWebhookSecret}
+                          className="h-9 gap-2 rounded-lg px-4 text-sm"
+                        >
+                          Generate webhook secret
+                        </Button>
+                      ) : (
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-2">
+                            <code className="flex-1 rounded-lg border border-border/30 bg-secondary/60 px-4 py-2.5 text-xs font-mono text-foreground truncate">
+                              {webhookSecret}
+                            </code>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                navigator.clipboard.writeText(webhookSecret);
+                                setSecretCopied(true);
+                                setTimeout(() => setSecretCopied(false), 2000);
+                              }}
+                              className="h-9 w-9 rounded-lg p-0"
+                            >
+                              {secretCopied ? (
+                                <Check className="h-4 w-4 text-green-600" />
+                              ) : (
+                                <Copy className="h-4 w-4" />
+                              )}
+                            </Button>
+                          </div>
+                          <div className="rounded-lg border border-border/20 bg-secondary/40 p-4">
+                            <p className="text-xs text-muted-foreground mb-2">
+                              Add this to your deploy pipeline:
+                            </p>
+                            <pre className="text-xs font-mono text-foreground leading-relaxed whitespace-pre-wrap">
+{`curl -X POST ${origin}/webhook/scan?slug=${project.slug} \\
+  -H "Authorization: Bearer ${webhookSecret.slice(0, 8)}..."`}
+                            </pre>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="border-t border-border/20 pt-5">
+                      <Button
+                        onClick={handleSaveSettings}
+                        disabled={saving}
+                        className="h-10 rounded-lg px-5 text-sm font-medium"
+                      >
+                        {saving ? "Saving..." : "Save Settings"}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
             </TabsContent>
           </Tabs>
         </motion.div>

@@ -118,6 +118,8 @@ const schema = defineSchema(
       ),
       badgeEnabled: v.boolean(),
       publicDirectoryOptIn: v.boolean(),
+      scheduledScanEnabled: v.optional(v.boolean()),
+      webhookSecret: v.optional(v.string()),
       createdAt: v.number(),
       updatedAt: v.number(),
       lastScanAt: v.optional(v.number()),
