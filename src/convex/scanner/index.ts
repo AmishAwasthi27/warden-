@@ -937,6 +937,246 @@ ${accessibleTables.map((t) => `CREATE POLICY "users_see_own_${t}"
   return findings;
 }
 
+// ─── Firestore runtime open-rules probe ──────────────────────────────────
+// Attempts real HTTP requests against a detected Firebase project's Firestore
+// database to verify whether security rules are enforced on common collections.
+
+const COMMON_FIRESTORE_COLLECTIONS = [
+  "users",
+  "posts",
+  "todos",
+  "items",
+  "products",
+  "orders",
+  "tasks",
+  "notes",
+  "messages",
+  "profiles",
+  "settings",
+  "events",
+  "comments",
+  "likes",
+  "sessions",
+];
+
+/** Extract a Firebase project ID from a live app URL by scanning the page HTML
+ *  for Firebase config patterns (firebaseConfig, initializeApp, etc.). */
+async function extractFirebaseProjectId(liveUrl: string): Promise<string | null> {
+  // If the URL itself is a Firebase-hosted app, the project ID may be inferable
+  const urlLower = liveUrl.toLowerCase();
+  const firebaseAppMatch = urlLower.match(/^https?:\/\/([^.]+)\.firebaseapp\.com/);
+  if (firebaseAppMatch) {
+    // project ID might match the subdomain or be a prefix
+    return firebaseAppMatch[1];
+  }
+
+  // Try to scrape the page for Firebase config
+  try {
+    const resp = await fetch(liveUrl, {
+      signal: AbortSignal.timeout(5000),
+      headers: { "User-Agent": "Warden-Security-Scanner/1.0" },
+    });
+    const html = await resp.text();
+
+    // Look for Firebase projectId in various common patterns
+    const patterns = [
+      // firebaseConfig object
+      /projectId["']?\s*[:=]\s*["']([a-z0-9-]+)["']/i,
+      // firebase.initializeApp with config
+      /initializeApp\s*\(\s*\{\s*[^}]*projectId["']?\s*[:=]\s*["']([a-z0-9-]+)["']/i,
+      // FIREBASE_PROJECT_ID env var
+      /FIREBASE_PROJECT_ID["']?\s*[:=]\s*["']([a-z0-9-]+)["']/i,
+      // VITE_FIREBASE_PROJECT_ID or NEXT_PUBLIC_FIREBASE_PROJECT_ID
+      /VITE_FIREBASE_PROJECT_ID["']?\s*[:=]\s*["']([a-z0-9-]+)["']/i,
+      /NEXT_PUBLIC_FIREBASE_PROJECT_ID["']?\s*[:=]\s*["']([a-z0-9-]+)["']/i,
+      // apiKey is often next to projectId in config
+      /apiKey["']?\s*[:=]\s*["']([a-zA-Z0-9_-]{20,})["'][^}]*projectId["']?\s*[:=]\s*["']([a-z0-9-]+)["']/i,
+    ];
+
+    for (const pattern of patterns) {
+      const match = html.match(pattern);
+      if (match) {
+        // For the apiKey pattern, the projectId is in capture group 2
+        const projectId = match[2] || match[1];
+        if (projectId && projectId.length >= 3 && projectId.length <= 60) {
+          return projectId;
+        }
+      }
+    }
+
+    // Try to find firebase config in inline script tags as JSON
+    const scriptMatches = html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi);
+    for (const scriptMatch of scriptMatches) {
+      const scriptContent = scriptMatch[1];
+      // Look for the full firebaseConfig pattern
+      const configMatch = scriptContent.match(/projectId["']?\s*:\s*["']([a-z0-9-]+)["']/i);
+      if (configMatch) {
+        return configMatch[1];
+      }
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Attempt an unauthenticated read against a Firestore REST API collection.
+ *  Returns true if the endpoint returns data (meaning rules are open). */
+async function probeFirestoreCollection(
+  projectId: string,
+  collection: string,
+): Promise<{ accessible: boolean; count?: number }> {
+  // Firestore REST API endpoint for listing documents in a collection
+  const endpoint =
+    `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${collection}?pageSize=1`;
+
+  try {
+    const resp = await fetch(endpoint, {
+      method: "GET",
+      signal: AbortSignal.timeout(4000),
+      headers: {
+        Accept: "application/json",
+      },
+    });
+
+    if (resp.ok) {
+      const body = await resp.text();
+      const parsed = JSON.parse(body);
+      // If we got documents back, the collection is publicly readable
+      if (parsed.documents && Array.isArray(parsed.documents) && parsed.documents.length > 0) {
+        return { accessible: true, count: parsed.documents.length };
+      }
+      // Empty documents array or no documents property — collection exists but is empty
+      // Still indicates the endpoint is accessible without auth
+      if (parsed.documents && Array.isArray(parsed.documents)) {
+        return { accessible: true, count: 0 };
+      }
+      // If the response is a valid Firestore response without error, it's accessible
+      if (!parsed.error) {
+        return { accessible: true, count: 0 };
+      }
+    }
+
+    // 401/403/429 means blocked — rules are working
+    if (resp.status === 401 || resp.status === 403 || resp.status === 429) {
+      return { accessible: false };
+    }
+
+    // 404 — collection might not exist
+    return { accessible: false };
+  } catch {
+    return { accessible: false };
+  }
+}
+
+/** Generate findings by live-probing a detected Firebase/Firestore project. */
+async function generateFirestoreRuntimeChecks(
+  liveUrl?: string,
+  stack?: Doc<"projects">["stackDetected"],
+): Promise<ScannerFinding[]> {
+  if (!liveUrl || stack !== "firebase") return [];
+
+  const findings: ScannerFinding[] = [];
+  const projectId = await extractFirebaseProjectId(liveUrl);
+
+  if (!projectId) {
+    // Couldn't detect the Firebase project ID, return a helpful finding
+    findings.push({
+      title: "Firebase project ID not detectable from live site",
+      description:
+        "Warden attempted to probe your Firestore database for open security rules, but could not automatically detect your Firebase project ID from the live site. Provide your Firebase project ID to enable runtime rules testing.",
+      plainEnglishExplanation:
+        "We tried to find your Firebase project by scanning your live website, but couldn't locate it. Without the Firebase project ID, we can't automatically test whether your Firestore security rules are actually blocking unauthorized access.",
+      technicalRootCause:
+        "The Firebase project ID was not found in the HTML source, JavaScript bundles, or configuration files accessible from the live URL. Common reasons: the Firebase config is only set server-side, the project ID is injected at build time and not present in the client bundle, or the app uses Firebase Authentication without Firestore.",
+      severity: "low",
+      category: "data_exposure",
+      cwe: 284,
+      location: { service: "firebase", endpoint: liveUrl },
+      fixSnippet: `// To enable runtime Firestore rules testing, ensure the Firebase project ID
+// is detectable in the client bundle:
+
+// In your client config (e.g., firebase.ts):
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  // ...other config
+};
+
+// Make sure VITE_FIREBASE_PROJECT_ID (or similar) is prefixed with VITE_
+// so it's accessible in the browser.
+
+// Alternatively, provide your Firebase project ID directly to Warden.`,
+      fixPromptCursor: `Make the Firebase project ID detectable from the client-side bundle. Ensure the \`projectId\` field in your Firebase config object is populated from an environment variable prefixed with \`VITE_\` (for Vite/Next.js client env) so it's accessible in the browser. Alternatively, provide the Firebase project ID directly to Warden in the project settings.`,
+    });
+    return findings;
+  }
+
+  // Probe common collection names
+  const accessibleCollections: string[] = [];
+  for (const collection of COMMON_FIRESTORE_COLLECTIONS) {
+    const result = await probeFirestoreCollection(projectId, collection);
+    if (result.accessible) {
+      accessibleCollections.push(collection);
+    }
+    // Be nice to the upstream API — small delay between probes
+    await new Promise((r) => setTimeout(r, 200));
+  }
+
+  if (accessibleCollections.length > 0) {
+    const collectionList = accessibleCollections.map((c) => `\`${c}\``).join(", ");
+    findings.push({
+      title: `Firestore security rules allow public reads on ${accessibleCollections.length} collection(s)`,
+      description:
+        `Warden successfully performed unauthenticated reads against the following Firestore collections via the REST API, confirming security rules do NOT block public access: ${accessibleCollections.join(", ")}.`,
+      plainEnglishExplanation:
+        `We tested your Firestore database by making requests without any user authentication — like a random visitor trying to read your database directly. We were able to read data from ${accessibleCollections.length} collection(s): ${accessibleCollections.join(", ")}. This means your Firestore security rules are not blocking unauthenticated reads, so anyone on the internet can read (and potentially write) all data in these collections.`,
+      technicalRootCause:
+        `The Firebase project "${projectId}" has ${accessibleCollections.length} Firestore collection(s) accessible via the REST API without authentication. The Firestore security rules likely contain \`allow read, write: if true;\` or are missing rules that require \`request.auth != null\`. Collections affected: ${accessibleCollections.join(", ")}.`,
+      severity: "critical",
+      category: "data_exposure",
+      cwe: 284,
+      location: { service: "firebase", endpoint: `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents` },
+      fixSnippet: `// ❌ Bad: completely open rules
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}
+
+// ✅ Good: require authentication on all collections
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Require auth for all data by default
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Optionally allow public reads for specific collections
+    ${accessibleCollections.map((c) => `match /${c}/{docId} {
+      allow read: if true; // public read only for ${c}
+      allow create, update, delete: if request.auth != null
+        && request.auth.uid == resource.data.userId;
+    }`).join("\n    ")}
+  }
+}
+
+// Then deploy: firebase deploy --only firestore:rules`,
+      fixPromptCursor: `Fix the Firestore security rules to block unauthenticated reads. Replace \`allow read, write: if true;\` with rules that require authentication (\`request.auth != null\`) and enforce data ownership (\`request.auth.uid == userId\` or \`resource.data.ownerId == request.auth.uid\` for writes). Deploy with \`firebase deploy --only firestore:rules\`. Test with the Firebase Emulator Suite and verify by making unauthenticated REST API calls.`,
+    });
+  } else {
+    // Rules seem to be working — no finding
+  }
+
+  return findings;
+}
+
 // ─── Architecture/Hosted-infra check generator ────────────────────────────
 
 function generateArchitectureChecks(
@@ -1184,6 +1424,8 @@ export async function runScanner(
     ...generateRuntimeChecks(detectedStack, liveUrl),
     // Live Supabase RLS probing (actual HTTP requests)
     ...(await generateSupabaseRuntimeChecks(liveUrl, detectedStack)),
+    // Live Firestore open-rules probing (actual HTTP requests)
+    ...(await generateFirestoreRuntimeChecks(liveUrl, detectedStack)),
     // Architecture/infra checks
     ...generateArchitectureChecks(liveUrl),
     // Agentic/AI attack-surface checks (the product differentiator)
