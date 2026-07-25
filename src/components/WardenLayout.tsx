@@ -1,15 +1,18 @@
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { useTheme } from "@/hooks/use-theme";
 import {
   ChevronRight,
   LayoutDashboard,
   LogOut,
+  Moon,
   Plus,
   Shield,
+  Sun,
   Menu,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
 interface WardenLayoutProps {
@@ -18,9 +21,17 @@ interface WardenLayoutProps {
 
 export function WardenLayout({ children }: WardenLayoutProps) {
   const { user, signOut } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 10);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const handleSignOut = async () => {
     await signOut();
@@ -40,7 +51,7 @@ export function WardenLayout({ children }: WardenLayoutProps) {
   return (
     <div className="min-h-screen bg-background">
       {/* Glass navigation bar */}
-      <header className="glass-nav sticky top-0 z-50 transition-shadow duration-300">
+      <header className={`glass-nav sticky top-0 z-50 transition-shadow duration-300 ${scrolled ? 'shadow-[0_4px_12px_oklch(0_0_0/0.06)]' : ''}`}>
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4">
             <button
@@ -80,6 +91,13 @@ export function WardenLayout({ children }: WardenLayoutProps) {
               <Plus className="h-4 w-4" />
               <span className="hidden sm:inline">New Project</span>
             </Button>
+            <button
+              onClick={toggleTheme}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-all duration-200"
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
             <div className="flex items-center gap-3 border-l border-border/20 pl-3">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary text-sm font-medium text-foreground transition-all duration-200 hover:bg-secondary/80">
                 {user?.name?.charAt(0)?.toUpperCase() || "U"}
@@ -148,17 +166,34 @@ export function WardenLayout({ children }: WardenLayoutProps) {
 // Public layout (no auth, used for landing and public pages)
 export function PublicLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 10);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="glass-nav shadow-[0_1px_4px_oklch(0_0_0/0.06)] transition-shadow duration-300">
+      <header className={`glass-nav transition-shadow duration-300 ${
+        scrolled ? 'shadow-[0_4px_12px_oklch(0_0_0/0.06)]' : 'shadow-[0_1px_4px_oklch(0_0_0/0.06)]'
+      }`}>
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-2.5 group">
             <Shield className="h-6 w-6 text-foreground transition-transform duration-200 group-hover:scale-105" />
             <span className="text-base font-medium tracking-tight">Warden</span>
           </Link>
           <div className="flex items-center gap-3">
+            <button
+              onClick={toggleTheme}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-all duration-200"
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
             {isAuthenticated ? (
               <Button
                 variant="default"

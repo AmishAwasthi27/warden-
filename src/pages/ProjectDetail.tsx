@@ -7,7 +7,7 @@ import { ScoreGauge, CategoryRow } from "@/components/ScoreGauge";
 import { ArchitectureDiagram } from "@/components/ArchitectureDiagram";
 import { RiskTimeline } from "@/components/RiskTimeline";
 import { normalizeUrl } from "@/lib/utils";
-import { generateTrustReport } from "@/lib/trustReport";
+
 import { WardenBadge, BadgeEmbedCode } from "@/components/WardenBadge";
 import { api } from "@/convex/_generated/api";
 import { useQuery, useMutation, useAction } from "convex/react";
@@ -179,9 +179,10 @@ export default function ProjectDetail() {
     }
   };
 
-  const handleDownloadReport = () => {
+  const handleDownloadReport = async () => {
     if (!project || !project.certificate || !project.latestScore) return;
-    generateTrustReport({
+    const { generateTrustReport: gtr } = await import("@/lib/trustReport");
+    gtr({
       projectName: project.name,
       projectUrl: project.liveUrl || undefined,
       overallScore: project.latestScore.overall,

@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PublicLayout } from "@/components/WardenLayout";
 import { normalizeUrl } from "@/lib/utils";
-import { generateTrustReport } from "@/lib/trustReport";
+
 import { api } from "@/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { useParams } from "react-router";
@@ -131,8 +131,9 @@ export default function VerifyCertificate() {
   // eslint-disable-next-line react-hooks/purity -- checking certificate expiry is acceptable during render
   const isExpired = Date.now() > certificate.expiresAt;
 
-  const handleDownloadReport = () => {
-    generateTrustReport({
+  const handleDownloadReport = async () => {
+    const { generateTrustReport: gtr } = await import("@/lib/trustReport");
+    gtr({
       projectName: certificate.projectName,
       projectUrl: certificate.project.liveUrl || undefined,
       overallScore: certificate.overallScore,
