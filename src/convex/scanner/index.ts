@@ -75,14 +75,14 @@ export function detectStack(name: string, liveUrl?: string, hints?: string[]): D
         }
       }
     }
-  }
-
-  // Fallback based on common naming patterns in vibe-coded apps
-  if (lower.includes("saas") || lower.includes("app")) return "nextjs";
+  }    // Fallback based on common naming patterns in vibe-coded apps
+  // Note: specific stack names must be checked BEFORE generic patterns like "app"
+  // to avoid e.g. "firebase-app" incorrectly matching "app" instead of "firebase"
   if (lower.includes("supabase") || lower.includes("dashboard")) return "supabase";
-  if (lower.includes("api") || lower.includes("backend") || lower.includes("server")) return "express";
   if (lower.includes("firebase")) return "firebase";
+  if (lower.includes("api") || lower.includes("backend") || lower.includes("server")) return "express";
   if (lower.includes("lovable") || lower.includes("bolt") || lower.includes("windsurf")) return "nextjs";
+  if (lower.includes("saas") || lower.includes("app")) return "nextjs";
 
   return undefined;
 }

@@ -27,7 +27,7 @@ interface ReportData {
   certificateId: string;
 }
 
-function formatDate(ts: number): string {
+export function formatDate(ts: number): string {
   return new Date(ts).toLocaleDateString("en-US", {
     year: "numeric",
     month: "long",
@@ -37,14 +37,14 @@ function formatDate(ts: number): string {
   });
 }
 
-function getScoreLabel(score: number): string {
+export function getScoreLabel(score: number): string {
   if (score >= 80) return "Excellent";
   if (score >= 60) return "Good";
   if (score >= 40) return "Fair";
   return "Needs Improvement";
 }
 
-function getScoreColor(score: number): [number, number, number] {
+export function getScoreColor(score: number): [number, number, number] {
   if (score >= 80) return [34, 120, 80]; // green
   if (score >= 60) return [180, 130, 30]; // amber
   if (score >= 40) return [210, 100, 40]; // orange

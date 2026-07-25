@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, internalAction } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
 
 async function getAuthedProject(ctx: any, projectId: Id<"projects">) {
@@ -273,5 +273,44 @@ export const listByProject = query({
       .take(args.limit ?? 10);
 
     return scans;
+  },
+});
+
+// ─── Internal action for scheduled re-scans (called by cron) ────
+
+// Finds all projects with scheduledScanEnabled: true and creates pending scan records.
+// This is an internal action — no auth check since it's called by the Convex cron system.
+export const runScheduledInternal = internalAction({
+  args: {},
+  handler: async (ctx: any) => {
+    // Fetch all projects and filter for scheduled scans
+    const projects = await ctx.db.query("projects").collect();
+    const scheduled = projects.filter(
+      (p: any) => p.scheduledScanEnabled === true
+    );
+
+    const triggered: string[] = [];
+    for (const project of scheduled) {
+      // Insert a pending scan record
+      await ctx.db.insert("scans", {
+        projectId: project._id,
+        trigger: "scheduled",
+        status: "pending",
+        startedAt: Date.now(),
+      });
+
+      // Update project timestamp
+      await ctx.db.patch(project._id, {
+        lastScanAt: Date.now(),
+        updatedAt: Date.now(),
+      });
+
+      triggered.push(project.name ?? project._id);
+    }
+
+    return {
+      triggered: triggered.length,
+      projects: triggered,
+    };
   },
 });
