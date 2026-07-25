@@ -4,6 +4,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { WardenLayout } from "@/components/WardenLayout";
 import { ScoreGauge, CategoryRow } from "@/components/ScoreGauge";
+import { ArchitectureDiagram } from "@/components/ArchitectureDiagram";
+import { RiskTimeline } from "@/components/RiskTimeline";
 import { normalizeUrl } from "@/lib/utils";
 import { api } from "@/convex/_generated/api";
 import { useQuery, useMutation, useAction } from "convex/react";
@@ -17,9 +19,11 @@ import {
   Copy,
   ExternalLink,
   FileText,
+  LayoutDashboard,
   RefreshCw,
   ScanLine,
   Shield,
+  TrendingUp,
   XCircle,
   Bug,
   Check,
@@ -50,6 +54,14 @@ export default function ProjectDetail() {
   const runScan = useAction(api.scanRunner.runScan);
   const verifyFinding = useMutation(api.scans.verifyFinding);
   const issueCertificate = useMutation(api.certificates.issue);
+  const scoreHistory = useQuery(
+    api.projects.getScoreHistory,
+    projectId ? { projectId: projectId as any } : "skip"
+  );
+  const architectureDiagram = useQuery(
+    api.projects.getArchitectureDiagram,
+    projectId ? { projectId: projectId as any } : "skip"
+  );
   const [activeTab, setActiveTab] = useState("findings");
   const [scanning, setScanning] = useState(false);
   const [verifying, setVerifying] = useState<Record<string, boolean>>({});
@@ -394,6 +406,20 @@ export default function ProjectDetail() {
               >
                 Scan History
               </TabsTrigger>
+              <TabsTrigger
+                value="architecture"
+                className="rounded-none border-b-2 border-transparent px-1 py-3 text-sm data-[state=active]:border-foreground data-[state=active]:text-foreground text-muted-foreground transition-all duration-200"
+              >
+                <LayoutDashboard className="mr-1.5 h-4 w-4" />
+                Architecture
+              </TabsTrigger>
+              <TabsTrigger
+                value="timeline"
+                className="rounded-none border-b-2 border-transparent px-1 py-3 text-sm data-[state=active]:border-foreground data-[state=active]:text-foreground text-muted-foreground transition-all duration-200"
+              >
+                <TrendingUp className="mr-1.5 h-4 w-4" />
+                Timeline
+              </TabsTrigger>
             </TabsList>
 
             <AnimatePresence mode="wait">
@@ -693,6 +719,51 @@ export default function ProjectDetail() {
                   ))}
                 </motion.div>
               )}
+            </TabsContent>
+
+            <TabsContent value="architecture" className="mt-6">
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                <ArchitectureDiagram
+                  infra={project.detectedInfra || {
+                    cdn: project.liveUrl?.includes("vercel") ? "Vercel" : undefined,
+                    hosting: project.liveUrl?.includes("vercel")
+                      ? "Vercel"
+                      : project.liveUrl?.includes("netlify")
+                        ? "Netlify"
+                        : undefined,
+                  }}
+                  hldFindings={(project.findings || [])
+                    .filter(
+                      (f) =>
+                        f.category === "hld_architecture" ||
+                        f.category === "lld_design"
+                    )
+                    .map((f) => ({
+                      title: f.title,
+                      description: f.plainEnglishExplanation,
+                      severity: f.severity,
+                      category: f.category,
+                    }))}
+                />
+                {architectureDiagram && (
+                  <div className="mt-4 text-sm text-muted-foreground">
+                    <p>Architecture diagram from last scan.</p>
+                  </div>
+                )}
+              </motion.div>
+            </TabsContent>
+
+            <TabsContent value="timeline" className="mt-6">
+              <RiskTimeline history={(scoreHistory || []).map((s: any) => ({
+                date: s.date,
+                score: s.score,
+                scanId: s.scanId,
+                findingsCount: s.findingsCount,
+              }))} />
             </TabsContent>
           </Tabs>
         </motion.div>

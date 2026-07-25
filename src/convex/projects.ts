@@ -171,6 +171,57 @@ export const update = mutation({
   },
 });
 
+// Get score history for a project
+export const getScoreHistory = query({
+  args: { projectId: v.id("projects") },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return null;
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== userId) return null;
+
+    const scores = await ctx.db
+      .query("scores")
+      .withIndex("by_project_recent", (q) => q.eq("projectId", args.projectId))
+      .order("desc")
+      .take(20);
+
+    // Attach finding counts per scan for context
+    const enriched = await Promise.all(
+      scores.map(async (score) => {
+        const scan = await ctx.db.get(score.scanId);
+        return {
+          date: score.createdAt,
+          score: score.overall,
+          scanId: score.scanId,
+          findingsCount: scan?.summary?.total,
+        };
+      })
+    );
+
+    return enriched.reverse(); // chronological order
+  },
+});
+
+// Get the latest architecture diagram for a project
+export const getArchitectureDiagram = query({
+  args: { projectId: v.id("projects") },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return null;
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== userId) return null;
+
+    const diagram = await ctx.db
+      .query("architectureDiagrams")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .order("desc")
+      .first();
+
+    return diagram ?? null;
+  },
+});
+
 // Delete a project
 export const remove = mutation({
   args: { projectId: v.id("projects") },

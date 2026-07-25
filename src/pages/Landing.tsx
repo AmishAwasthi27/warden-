@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { PublicLayout } from "@/components/WardenLayout";
 import { ArrowRight, Check, Shield, ChevronDown } from "lucide-react";
 import { motion } from "framer-motion";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import Spotlight from "@/components/Spotlight";
 
 const staggerDelay = 0.08;
@@ -410,6 +410,9 @@ export default function Landing() {
             Warden Security
           </div>
           <div className="flex items-center gap-6 text-sm text-muted-foreground">
+            <Link to="/directory" className="hover:text-foreground transition-colors duration-200">
+              Directory
+            </Link>
             <a href="#" className="hover:text-foreground transition-colors duration-200">
               Privacy
             </a>
