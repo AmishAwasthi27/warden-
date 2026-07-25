@@ -748,6 +748,195 @@ module.exports = {
   return findings;
 }
 
+// ─── Supabase runtime RLS probe ───────────────────────────────────────────
+// Attempts real HTTP requests against a detected Supabase project to verify
+// whether Row-Level Security is actually enforced on common tables.
+
+const COMMON_SUPABASE_TABLES = [
+  "users",
+  "profiles",
+  "items",
+  "todos",
+  "posts",
+  "products",
+  "orders",
+  "tasks",
+  "notes",
+  "documents",
+  "sessions",
+  "subscriptions",
+  "organizations",
+  "teams",
+  "messages",
+];
+
+/** Extract a candidate Supabase project URL from a live app URL by scanning
+ *  the page HTML for Supabase config patterns. Falls back to common patterns. */
+async function extractSupabaseUrl(liveUrl: string): Promise<string | null> {
+  // If the URL itself is a Supabase project, use it directly
+  const urlLower = liveUrl.toLowerCase();
+  if (urlLower.includes(".supabase.co")) {
+    return liveUrl.startsWith("http") ? liveUrl : `https://${liveUrl}`;
+  }
+
+  // Try to scrape the page for Supabase config
+  try {
+    const resp = await fetch(liveUrl, {
+      signal: AbortSignal.timeout(5000),
+      headers: { "User-Agent": "Warden-Security-Scanner/1.0" },
+    });
+    const html = await resp.text();
+
+    // Look for supabase URL patterns in HTML, inline scripts, or JSON config
+    const patterns = [
+      /SUPABASE_URL["']?:\s*["'](https?:\/\/[^"']+\.supabase\.co)["']/i,
+      /supabaseUrl["']?:\s*["'](https?:\/\/[^"']+\.supabase\.co)["']/i,
+      /["'](https?:\/\/[a-z0-9-]+\.supabase\.co)["']/i,
+      /supabase\.co\/auth\/v1/i,
+    ];
+
+    for (const pattern of patterns) {
+      const match = html.match(pattern);
+      if (match) {
+        // Extract the base URL from the match
+        const fullUrl = match[1] || match[0];
+        const urlObj = new URL(fullUrl.startsWith("http") ? fullUrl : `https://${fullUrl}`);
+        return `${urlObj.protocol}//${urlObj.hostname}`;
+      }
+    }
+
+    // Try a common pattern: the supabase project ref might be in the URL
+    // e.g., https://<ref>.supabase.co
+    // We can't guess the ref from just the app URL
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Attempt an unauthenticated read against a Supabase REST endpoint.
+ *  Returns true if the endpoint returns data (meaning RLS is likely disabled). */
+async function probeSupabaseTable(
+  projectUrl: string,
+  table: string,
+): Promise<{ accessible: boolean; count?: number }> {
+  const endpoint = `${projectUrl}/rest/v1/${table}?select=count%28%29`;
+
+  // First attempt: completely unauthenticated (no apikey header)
+  try {
+    const resp = await fetch(endpoint, {
+      method: "GET",
+      signal: AbortSignal.timeout(4000),
+      headers: {
+        Accept: "application/json",
+      },
+    });
+
+    if (resp.ok) {
+      const body = await resp.text();
+      // If we got a response, the endpoint exists and is accessible
+      return { accessible: true, count: body.length };
+    }
+
+    // 401/403 means blocked — RLS is working
+    if (resp.status === 401 || resp.status === 403) {
+      return { accessible: false };
+    }
+
+    // 406/404 — table might not exist
+    return { accessible: false };
+  } catch {
+    return { accessible: false };
+  }
+}
+
+/** Generate findings by live-probing a detected Supabase project. */
+async function generateSupabaseRuntimeChecks(
+  liveUrl?: string,
+  stack?: Doc<"projects">["stackDetected"],
+): Promise<ScannerFinding[]> {
+  if (!liveUrl || stack !== "supabase") return [];
+
+  const findings: ScannerFinding[] = [];
+  const supabaseUrl = await extractSupabaseUrl(liveUrl);
+
+  if (!supabaseUrl) {
+    // Couldn't detect the Supabase project URL, return a helpful finding
+    findings.push({
+      title: "Supabase project URL not detectable from live site",
+      description:
+        "Warden attempted to probe your Supabase project for unauthenticated data access, but could not automatically detect your Supabase project URL from the live site. Add your Supabase project URL to enable runtime RLS testing.",
+      plainEnglishExplanation:
+        "We tried to find your Supabase project by scanning your live website, but couldn't locate it. Without the Supabase project URL, we can't automatically test whether your Row-Level Security is actually working.",
+      technicalRootCause:
+        "The Supabase project URL (typically https://<project>.supabase.co) was not found in the HTML source, JavaScript bundles, or configuration files accessible from the live URL. Common reasons: the project URL is only set server-side, the app uses a custom domain for Supabase, or the Supabase client is configured entirely server-side.",
+      severity: "low",
+      category: "data_exposure",
+      cwe: 284,
+      location: { service: "supabase", endpoint: liveUrl },
+      fixSnippet: `// To enable runtime RLS testing, ensure Supabase URL is detectable:
+// In your client config (e.g., supabaseClient.ts):
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+// Make sure VITE_SUPABASE_URL is set and accessible in the client bundle
+
+// Or provide your Supabase project URL directly to Warden
+// when creating or editing your project.`,
+      fixPromptCursor: `Make the Supabase project URL detectable from the client-side bundle. Ensure the \`VITE_SUPABASE_URL\` or similar environment variable is prefixed with \`VITE_\` (for Vite/Next.js client env) so it's accessible in the browser. Alternatively, provide the Supabase project URL directly to Warden in the project settings.`,
+    });
+    return findings;
+  }
+
+  // Probe common table names
+  const accessibleTables: string[] = [];
+  for (const table of COMMON_SUPABASE_TABLES) {
+    const result = await probeSupabaseTable(supabaseUrl, table);
+    if (result.accessible) {
+      accessibleTables.push(table);
+    }
+    // Be nice to the upstream API — small delay between probes
+    await new Promise((r) => setTimeout(r, 200));
+  }
+
+  if (accessibleTables.length > 0) {
+    const tableList = accessibleTables.map((t) => `\`${t}\``).join(", ");
+    findings.push({
+      title: `Supabase RLS disabled on ${accessibleTables.length} public table(s)`,
+      description:
+        `Warden successfully made unauthenticated requests to the following Supabase REST API endpoints and received data back, confirming Row-Level Security is NOT enforced: ${accessibleTables.join(", ")}.`,
+      plainEnglishExplanation:
+        `We tested your Supabase database by making requests without any user authentication — like a random visitor to your app trying to read your database directly. We were able to read data from ${accessibleTables.length} table(s): ${accessibleTables.join(", ")}. This means Row-Level Security is not enabled on these tables, so anyone on the internet can read (and potentially modify) all data in them.`,
+      technicalRootCause:
+        `The Supabase project at ${supabaseUrl} has ${accessibleTables.length} table(s) with Row-Level Security disabled. The REST API endpoint returned data for an unauthenticated request, confirming that no RLS policy is restricting access. Tables affected: ${accessibleTables.join(", ")}.`,
+      severity: "critical",
+      category: "data_exposure",
+      cwe: 284,
+      location: { service: "supabase", endpoint: `${supabaseUrl}/rest/v1` },
+      fixSnippet: `-- Enable RLS on the affected tables and create policies
+-- Run this in the Supabase SQL Editor:
+
+-- For each table identified:
+${accessibleTables.map((t) => `ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY;`).join("\n")}
+
+-- Then create at least one policy per table:
+${accessibleTables.map((t) => `CREATE POLICY "users_see_own_${t}"
+  ON ${t}
+  FOR SELECT
+  USING (auth.uid() = user_id);`).join("\n\n")}
+
+-- Verify by making an unauthenticated request:
+-- curl -X GET '${supabaseUrl}/rest/v1/${accessibleTables[0]}?select=count(*)' \\
+--   -H 'Accept: application/json'
+-- Should return 401 or empty array`,
+      fixPromptCursor: `Fix the Row-Level Security issue on the following Supabase tables: ${accessibleTables.join(", ")}. For each table: 1) Run \`ALTER TABLE [name] ENABLE ROW LEVEL SECURITY\`, 2) Create a SELECT policy that restricts access to the user who owns the row (\`USING (auth.uid() = user_id)\`), 3) Create INSERT/UPDATE/DELETE policies as needed for authenticated users. Test by making an unauthenticated API request to verify the fix blocks unauthorized access.`,
+    });
+  } else {
+    // RLS seems to be working — no finding, which is good
+    // In a real product you might log this or include it in a "passed checks" list
+  }
+
+  return findings;
+}
+
 // ─── Architecture/Hosted-infra check generator ────────────────────────────
 
 function generateArchitectureChecks(
@@ -979,11 +1168,11 @@ done`,
 
 // ─── Scanner orchestrator ─────────────────────────────────────────────────
 
-export function runScanner(
+export async function runScanner(
   projectName: string,
   stack: Doc<"projects">["stackDetected"],
   liveUrl?: string,
-): ScanResult {
+): Promise<ScanResult> {
   const detectedStack = stack ?? detectStack(projectName, liveUrl);
 
   const allFindings: ScannerFinding[] = [
@@ -991,8 +1180,10 @@ export function runScanner(
     ...generateStaticChecks(detectedStack, projectName),
     // Stack-specific checks
     ...generateStackChecks(detectedStack),
-    // Live runtime checks
+    // Live runtime checks (HTTP header inspection)
     ...generateRuntimeChecks(detectedStack, liveUrl),
+    // Live Supabase RLS probing (actual HTTP requests)
+    ...(await generateSupabaseRuntimeChecks(liveUrl, detectedStack)),
     // Architecture/infra checks
     ...generateArchitectureChecks(liveUrl),
     // Agentic/AI attack-surface checks (the product differentiator)

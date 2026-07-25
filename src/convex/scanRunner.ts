@@ -27,8 +27,8 @@ export const runScan: ReturnType<typeof action> = action({
     // 2. Mark scan as running
     await ctx.runMutation(api.scans.startScan, { scanId });
 
-    // 3. Run the scanner engine (auto-detects stack, generates findings)
-    const scanResult = scanner.runScanner(
+    // 3. Run the scanner engine (auto-detects stack, generates findings, runs runtime probes)
+    const scanResult = await scanner.runScanner(
       project.name,
       project.stackDetected,
       args.liveUrl ?? project.liveUrl,
