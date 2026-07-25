@@ -772,7 +772,7 @@ const COMMON_SUPABASE_TABLES = [
 
 /** Extract a candidate Supabase project URL from a live app URL by scanning
  *  the page HTML for Supabase config patterns. Falls back to common patterns. */
-async function extractSupabaseUrl(liveUrl: string): Promise<string | null> {
+export async function extractSupabaseUrl(liveUrl: string): Promise<string | null> {
   // If the URL itself is a Supabase project, use it directly
   const urlLower = liveUrl.toLowerCase();
   if (urlLower.includes(".supabase.co")) {
@@ -816,7 +816,7 @@ async function extractSupabaseUrl(liveUrl: string): Promise<string | null> {
 
 /** Attempt an unauthenticated read against a Supabase REST endpoint.
  *  Returns true if the endpoint returns data (meaning RLS is likely disabled). */
-async function probeSupabaseTable(
+export async function probeSupabaseTable(
   projectUrl: string,
   table: string,
 ): Promise<{ accessible: boolean; count?: number }> {
@@ -851,7 +851,7 @@ async function probeSupabaseTable(
 }
 
 /** Generate findings by live-probing a detected Supabase project. */
-async function generateSupabaseRuntimeChecks(
+export async function generateSupabaseRuntimeChecks(
   liveUrl?: string,
   stack?: Doc<"projects">["stackDetected"],
 ): Promise<ScannerFinding[]> {
@@ -961,7 +961,7 @@ const COMMON_FIRESTORE_COLLECTIONS = [
 
 /** Extract a Firebase project ID from a live app URL by scanning the page HTML
  *  for Firebase config patterns (firebaseConfig, initializeApp, etc.). */
-async function extractFirebaseProjectId(liveUrl: string): Promise<string | null> {
+export async function extractFirebaseProjectId(liveUrl: string): Promise<string | null> {
   // If the URL itself is a Firebase-hosted app, the project ID may be inferable
   const urlLower = liveUrl.toLowerCase();
   const firebaseAppMatch = urlLower.match(/^https?:\/\/([^.]+)\.firebaseapp\.com/);
@@ -1023,7 +1023,7 @@ async function extractFirebaseProjectId(liveUrl: string): Promise<string | null>
 
 /** Attempt an unauthenticated read against a Firestore REST API collection.
  *  Returns true if the endpoint returns data (meaning rules are open). */
-async function probeFirestoreCollection(
+export async function probeFirestoreCollection(
   projectId: string,
   collection: string,
 ): Promise<{ accessible: boolean; count?: number }> {
@@ -1071,7 +1071,7 @@ async function probeFirestoreCollection(
 }
 
 /** Generate findings by live-probing a detected Firebase/Firestore project. */
-async function generateFirestoreRuntimeChecks(
+export async function generateFirestoreRuntimeChecks(
   liveUrl?: string,
   stack?: Doc<"projects">["stackDetected"],
 ): Promise<ScannerFinding[]> {
